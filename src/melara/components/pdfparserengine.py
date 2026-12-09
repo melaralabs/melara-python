@@ -1,0 +1,29 @@
+from __future__ import annotations
+from melara.types import UnrecognizedStr
+from typing import Literal, Union
+from typing_extensions import TypeAliasType
+
+
+PDFParserEnginePDFText = Literal["pdf-text",]
+
+
+PDFParserEngineEnum = Union[
+    Literal[
+        "mistral-ocr",
+        "native",
+        "cloudflare-ai",
+    ],
+    UnrecognizedStr,
+]
+
+
+PDFParserEngineTypedDict = TypeAliasType(
+    "PDFParserEngineTypedDict", Union[PDFParserEngineEnum, PDFParserEnginePDFText]
+)
+r"""The engine to use for parsing PDF files. \"pdf-text\" is deprecated and automatically redirected to \"cloudflare-ai\"."""
+
+
+PDFParserEngine = TypeAliasType(
+    "PDFParserEngine", Union[PDFParserEngineEnum, PDFParserEnginePDFText]
+)
+r"""The engine to use for parsing PDF files. \"pdf-text\" is deprecated and automatically redirected to \"cloudflare-ai\"."""

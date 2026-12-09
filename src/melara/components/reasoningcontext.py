@@ -1,0 +1,14 @@
+from __future__ import annotations
+from melara.types import UnrecognizedStr
+from typing import Literal, Union
+
+
+ReasoningContext = Union[
+    Literal[
+        "auto",
+        "all_turns",
+        "current_turn",
+    ],
+    UnrecognizedStr,
+]
+r"""Controls which reasoning is available to the model. `auto` uses the model default (same as omitting); `all_turns` includes reasoning from earlier turns passed in input; `current_turn` limits to the current turn only. Only supported by OpenAI GPT-5.6 and newer."""

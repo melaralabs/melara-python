@@ -1,0 +1,15 @@
+from __future__ import annotations
+from melara.types import UnrecognizedStr
+from typing import Literal, Union
+
+
+ResponseIncludesEnum = Union[
+    Literal[
+        "file_search_call.results",
+        "message.input_image.image_url",
+        "computer_call_output.output.image_url",
+        "reasoning.encrypted_content",
+        "code_interpreter_call.outputs",
+    ],
+    UnrecognizedStr,
+]

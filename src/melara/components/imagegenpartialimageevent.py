@@ -1,0 +1,32 @@
+from __future__ import annotations
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+ImageGenPartialImageEventType = Literal["image_generation.partial_image",]
+r"""The event type"""
+
+
+class ImageGenPartialImageEventTypedDict(TypedDict):
+    r"""Emitted when a partial image becomes available during streaming generation"""
+
+    b64_json: str
+    r"""Base64-encoded partial image data"""
+    partial_image_index: int
+    r"""0-based index indicating which partial image this is in the sequence"""
+    type: ImageGenPartialImageEventType
+    r"""The event type"""
+
+
+class ImageGenPartialImageEvent(BaseModel):
+    r"""Emitted when a partial image becomes available during streaming generation"""
+
+    b64_json: str
+    r"""Base64-encoded partial image data"""
+
+    partial_image_index: int
+    r"""0-based index indicating which partial image this is in the sequence"""
+
+    type: ImageGenPartialImageEventType
+    r"""The event type"""

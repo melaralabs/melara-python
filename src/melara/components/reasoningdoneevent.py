@@ -1,0 +1,34 @@
+from __future__ import annotations
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+ReasoningDoneEventType = Literal["response.reasoning_text.done",]
+
+
+class ReasoningDoneEventTypedDict(TypedDict):
+    r"""Event emitted when reasoning text streaming is complete"""
+
+    content_index: int
+    item_id: str
+    output_index: int
+    sequence_number: int
+    text: str
+    type: ReasoningDoneEventType
+
+
+class ReasoningDoneEvent(BaseModel):
+    r"""Event emitted when reasoning text streaming is complete"""
+
+    content_index: int
+
+    item_id: str
+
+    output_index: int
+
+    sequence_number: int
+
+    text: str
+
+    type: ReasoningDoneEventType

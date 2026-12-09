@@ -1,0 +1,16 @@
+from __future__ import annotations
+from melara.types import UnrecognizedStr
+from typing import Literal, Union
+
+
+WebSearchEngine = Union[
+    Literal[
+        "native",
+        "exa",
+        "firecrawl",
+        "parallel",
+        "perplexity",
+    ],
+    UnrecognizedStr,
+]
+r"""The search engine to use for web search."""

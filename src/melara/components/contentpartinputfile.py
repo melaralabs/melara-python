@@ -1,0 +1,19 @@
+from __future__ import annotations
+from .multimodalmedia import MultimodalMedia, MultimodalMediaTypedDict
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+ContentPartInputFileType = Literal["input_file",]
+
+
+class ContentPartInputFileTypedDict(TypedDict):
+    input_file: MultimodalMediaTypedDict
+    type: ContentPartInputFileType
+
+
+class ContentPartInputFile(BaseModel):
+    input_file: MultimodalMedia
+
+    type: ContentPartInputFileType

@@ -1,0 +1,40 @@
+from __future__ import annotations
+from melara.types import BaseModel, UnrecognizedStr
+from typing import Literal, Union
+from typing_extensions import TypedDict
+
+
+Environment = Union[
+    Literal[
+        "windows",
+        "mac",
+        "linux",
+        "ubuntu",
+        "browser",
+    ],
+    UnrecognizedStr,
+]
+
+
+ComputerUseServerToolType = Literal["computer_use_preview",]
+
+
+class ComputerUseServerToolTypedDict(TypedDict):
+    r"""Computer use preview tool configuration"""
+
+    display_height: int
+    display_width: int
+    environment: Environment
+    type: ComputerUseServerToolType
+
+
+class ComputerUseServerTool(BaseModel):
+    r"""Computer use preview tool configuration"""
+
+    display_height: int
+
+    display_width: int
+
+    environment: Environment
+
+    type: ComputerUseServerToolType

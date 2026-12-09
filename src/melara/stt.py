@@ -1,0 +1,460 @@
+from melara.locales import en as messages
+from .basesdk import BaseSDK
+from melara import components, errors, operations, utils
+from melara._hooks import HookContext
+from melara.types import OptionalNullable, UNSET
+from melara.utils import get_security_from_env
+from melara.utils.unmarshal_json_response import unmarshal_json_response
+from typing import Any, Iterable, List, Mapping, Optional, Union
+
+
+class STT(BaseSDK):
+    r"""Speech-to-text endpoints"""
+
+
+
+    def create_transcription_multipart(
+        self,
+        *,
+        model: str,
+        app_url: Optional[str] = None,
+        app_name: Optional[str] = None,
+        
+        diarize: Optional[bool] = None,
+        file: Union[
+                operations.CreateAudioTranscriptionsMultipartFile,
+                operations.CreateAudioTranscriptionsMultipartFileTypedDict,
+            ],
+        guardrails: Optional[List[str]] = None,
+        keyterms: Optional[Iterable[str]] = None,
+        language: Optional[str] = None,
+        response_format: Optional[operations.ResponseFormat] = None,
+        session_id: Optional[str] = None,
+        temperature: Optional[float] = None,
+        timestamp_granularities: Optional[
+            Iterable[operations.TimestampGranularities]
+        ] = None,
+        trace: Optional[str] = None,
+        user: Optional[str] = None,
+        retries: OptionalNullable[utils.RetryConfig] = UNSET,
+        server_url: Optional[str] = None,
+        timeout_ms: Optional[int] = None,
+        http_headers: Optional[Mapping[str, str]] = None,
+    ) -> components.STTResponse:
+        r"""Create transcription
+
+        Transcribes an uploaded audio file using multipart/form-data.
+
+        :param model: The model to use for transcription.
+        :param app_url: The app URL sent with request attribution.
+
+        :param app_name: The app name sent with request attribution.
+        :param diarize: Label each word with the speaker who said it (words[].speaker, words[].speaker_label). Requires response_format \"verbose_json\" (400 otherwise); word timestamps are included even when timestamp_granularities[] omits \"word\". Only supported by some models; 400 when the selected model cannot diarize.
+        :param file: The required audio file to transcribe.
+        :param keyterms: Domain terms, names, or phrases to bias recognition toward; repeat the part once per term (keyterms=... is also accepted). Only supported by some models; 400 when the selected model cannot use keyterms.
+        :param language: The language of the input audio (ISO-639-1).
+        :param response_format: The response format. \"json\" (default) returns { text, usage }; \"verbose_json\" additionally returns task, language, duration, and segment-level timestamps (supported models only).
+        :param session_id: A unique identifier for grouping related requests (e.g., a conversation or agent workflow). Used for observability grouping in Broadcast and private logging; never sent upstream. If provided in both the request body and the x-session-id header, the body value takes precedence.
+        :param temperature: The sampling temperature.
+        :param timestamp_granularities: Timestamp detail levels to include when response_format is \"verbose_json\". \"word\" additionally returns word-level timestamps in the words array.
+        :param trace: JSON-encoded trace metadata object (trace_id, trace_name, span_name, generation_name, parent_span_id and custom keys) attached to the Broadcast trace. Must decode to a JSON object.
+        :param user: A unique identifier representing your end-user. Forwarded to Broadcast and private logging as the end-user id; never sent upstream.
+        :param retries: Override the default retry configuration for this method
+        :param server_url: Override the default server URL for this method
+        :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
+        :param http_headers: Additional headers to set or replace on requests.
+        """
+        base_url = None
+        url_variables = None
+        if timeout_ms is None:
+            timeout_ms = self.sdk_configuration.timeout_ms
+
+        if server_url is not None:
+            base_url = server_url
+        else:
+            base_url = self._get_url(base_url, url_variables)
+
+        request = operations.CreateAudioTranscriptionsMultipartRequest(
+            app_url=app_url,
+            app_name=app_name,
+            
+            request_body=operations.CreateAudioTranscriptionsMultipartRequestBody(
+                diarize=diarize,
+                file=utils.get_pydantic_model(
+                    file, Optional[operations.CreateAudioTranscriptionsMultipartFile]
+                ),
+                guardrails=guardrails,
+                keyterms=utils.unmarshal(keyterms, Optional[List[str]]),
+                language=language,
+                model=model,
+                response_format=response_format,
+                session_id=session_id,
+                temperature=temperature,
+                timestamp_granularities=utils.unmarshal(
+                    timestamp_granularities,
+                    Optional[List[operations.TimestampGranularities]],
+                ),
+                trace=trace,
+                user=user,
+            ),
+        )
+
+        req = self._build_request(
+            method="POST",
+            path="/audio/transcriptions",
+            base_url=base_url,
+            url_variables=url_variables,
+            request=request,
+            request_body_required=True,
+            request_has_path_params=False,
+            request_has_query_params=True,
+            user_agent_header="user-agent",
+            accept_header_value="application/json",
+            http_headers=http_headers,
+            _globals=operations.CreateAudioTranscriptionsMultipartGlobals(
+                app_url=self.sdk_configuration.globals.app_url,
+                app_name=self.sdk_configuration.globals.app_name,
+                
+            ),
+            security=self.sdk_configuration.security,
+            get_serialized_body=lambda: utils.serialize_request_body(
+                request.request_body,
+                False,
+                False,
+                "multipart",
+                operations.CreateAudioTranscriptionsMultipartRequestBody,
+            ),
+            allow_empty_value=None,
+            timeout_ms=timeout_ms,
+        )
+
+        if retries == UNSET:
+            if self.sdk_configuration.retry_config is not UNSET:
+                retries = self.sdk_configuration.retry_config
+            else:
+                retries = utils.DEFAULT_RETRY_CONFIG
+
+        retry_config = None
+        if isinstance(retries, utils.RetryConfig):
+            retry_config = (retries, utils.RETRY_STATUS_CODES)
+
+        http_res = self.do_request(
+            hook_ctx=HookContext(
+                config=self.sdk_configuration,
+                base_url=base_url or "",
+                operation_id="createAudioTranscriptions_multipart",
+                oauth2_scopes=None,
+                security_source=get_security_from_env(
+                    self.sdk_configuration.security, components.Security
+                ),
+                tags=["STT"],
+                extensions=None,
+            ),
+            request=req,
+            is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
+            retry_config=retry_config,
+        )
+
+        response_data: Any = None
+        if utils.match_response(http_res, "200", "application/json"):
+            return unmarshal_json_response(components.STTResponse, http_res)
+        if utils.match_response(http_res, "400", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.BadRequestResponseErrorData, http_res
+            )
+            raise errors.BadRequestResponseError(response_data, http_res)
+        if utils.match_response(http_res, "401", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UnauthorizedResponseErrorData, http_res
+            )
+            raise errors.UnauthorizedResponseError(response_data, http_res)
+        if utils.match_response(http_res, "402", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.PaymentRequiredResponseErrorData, http_res
+            )
+            raise errors.PaymentRequiredResponseError(response_data, http_res)
+        if utils.match_response(http_res, "403", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.ForbiddenResponseErrorData, http_res
+            )
+            raise errors.ForbiddenResponseError(response_data, http_res)
+        if utils.match_response(http_res, "404", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.NotFoundResponseErrorData, http_res
+            )
+            raise errors.NotFoundResponseError(response_data, http_res)
+        if utils.match_response(http_res, "413", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.PayloadTooLargeResponseErrorData, http_res
+            )
+            raise errors.PayloadTooLargeResponseError(response_data, http_res)
+        if utils.match_response(http_res, "429", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.TooManyRequestsResponseErrorData, http_res
+            )
+            raise errors.TooManyRequestsResponseError(response_data, http_res)
+        if utils.match_response(http_res, "500", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.InternalServerResponseErrorData, http_res
+            )
+            raise errors.InternalServerResponseError(response_data, http_res)
+        if utils.match_response(http_res, "502", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.BadGatewayResponseErrorData, http_res
+            )
+            raise errors.BadGatewayResponseError(response_data, http_res)
+        if utils.match_response(http_res, "503", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.ServiceUnavailableResponseErrorData, http_res
+            )
+            raise errors.ServiceUnavailableResponseError(response_data, http_res)
+        if utils.match_response(http_res, "504", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.GatewayTimeoutResponseErrorData, http_res
+            )
+            raise errors.GatewayTimeoutResponseError(response_data, http_res)
+        if utils.match_response(http_res, "524", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.EdgeNetworkTimeoutResponseErrorData, http_res
+            )
+            raise errors.EdgeNetworkTimeoutResponseError(response_data, http_res)
+        if utils.match_response(http_res, "529", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.ProviderOverloadedResponseErrorData, http_res
+            )
+            raise errors.ProviderOverloadedResponseError(response_data, http_res)
+        if utils.match_response(http_res, "4XX", "*"):
+            http_res_text = utils.stream_to_text(http_res)
+            raise errors.MelaraDefaultError(
+                messages.API_ERROR_OCCURRED, http_res, http_res_text
+            )
+        if utils.match_response(http_res, "5XX", "*"):
+            http_res_text = utils.stream_to_text(http_res)
+            raise errors.MelaraDefaultError(
+                messages.API_ERROR_OCCURRED, http_res, http_res_text
+            )
+
+        raise errors.MelaraDefaultError(messages.UNEXPECTED_RESPONSE_RECEIVED, http_res)
+
+    async def create_transcription_multipart_async(
+        self,
+        *,
+        model: str,
+        app_url: Optional[str] = None,
+        app_name: Optional[str] = None,
+        
+        diarize: Optional[bool] = None,
+        file: Union[
+                operations.CreateAudioTranscriptionsMultipartFile,
+                operations.CreateAudioTranscriptionsMultipartFileTypedDict,
+            ],
+        guardrails: Optional[List[str]] = None,
+        keyterms: Optional[Iterable[str]] = None,
+        language: Optional[str] = None,
+        response_format: Optional[operations.ResponseFormat] = None,
+        session_id: Optional[str] = None,
+        temperature: Optional[float] = None,
+        timestamp_granularities: Optional[
+            Iterable[operations.TimestampGranularities]
+        ] = None,
+        trace: Optional[str] = None,
+        user: Optional[str] = None,
+        retries: OptionalNullable[utils.RetryConfig] = UNSET,
+        server_url: Optional[str] = None,
+        timeout_ms: Optional[int] = None,
+        http_headers: Optional[Mapping[str, str]] = None,
+    ) -> components.STTResponse:
+        r"""Create transcription
+
+        Transcribes an uploaded audio file using multipart/form-data.
+
+        :param model: The model to use for transcription.
+        :param app_url: The app URL sent with request attribution.
+
+        :param app_name: The app name sent with request attribution.
+        :param diarize: Label each word with the speaker who said it (words[].speaker, words[].speaker_label). Requires response_format \"verbose_json\" (400 otherwise); word timestamps are included even when timestamp_granularities[] omits \"word\". Only supported by some models; 400 when the selected model cannot diarize.
+        :param file: The required audio file to transcribe.
+        :param keyterms: Domain terms, names, or phrases to bias recognition toward; repeat the part once per term (keyterms=... is also accepted). Only supported by some models; 400 when the selected model cannot use keyterms.
+        :param language: The language of the input audio (ISO-639-1).
+        :param response_format: The response format. \"json\" (default) returns { text, usage }; \"verbose_json\" additionally returns task, language, duration, and segment-level timestamps (supported models only).
+        :param session_id: A unique identifier for grouping related requests (e.g., a conversation or agent workflow). Used for observability grouping in Broadcast and private logging; never sent upstream. If provided in both the request body and the x-session-id header, the body value takes precedence.
+        :param temperature: The sampling temperature.
+        :param timestamp_granularities: Timestamp detail levels to include when response_format is \"verbose_json\". \"word\" additionally returns word-level timestamps in the words array.
+        :param trace: JSON-encoded trace metadata object (trace_id, trace_name, span_name, generation_name, parent_span_id and custom keys) attached to the Broadcast trace. Must decode to a JSON object.
+        :param user: A unique identifier representing your end-user. Forwarded to Broadcast and private logging as the end-user id; never sent upstream.
+        :param retries: Override the default retry configuration for this method
+        :param server_url: Override the default server URL for this method
+        :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
+        :param http_headers: Additional headers to set or replace on requests.
+        """
+        base_url = None
+        url_variables = None
+        if timeout_ms is None:
+            timeout_ms = self.sdk_configuration.timeout_ms
+
+        if server_url is not None:
+            base_url = server_url
+        else:
+            base_url = self._get_url(base_url, url_variables)
+
+        request = operations.CreateAudioTranscriptionsMultipartRequest(
+            app_url=app_url,
+            app_name=app_name,
+            
+            request_body=operations.CreateAudioTranscriptionsMultipartRequestBody(
+                diarize=diarize,
+                file=utils.get_pydantic_model(
+                    file, Optional[operations.CreateAudioTranscriptionsMultipartFile]
+                ),
+                guardrails=guardrails,
+                keyterms=utils.unmarshal(keyterms, Optional[List[str]]),
+                language=language,
+                model=model,
+                response_format=response_format,
+                session_id=session_id,
+                temperature=temperature,
+                timestamp_granularities=utils.unmarshal(
+                    timestamp_granularities,
+                    Optional[List[operations.TimestampGranularities]],
+                ),
+                trace=trace,
+                user=user,
+            ),
+        )
+
+        req = self._build_request_async(
+            method="POST",
+            path="/audio/transcriptions",
+            base_url=base_url,
+            url_variables=url_variables,
+            request=request,
+            request_body_required=True,
+            request_has_path_params=False,
+            request_has_query_params=True,
+            user_agent_header="user-agent",
+            accept_header_value="application/json",
+            http_headers=http_headers,
+            _globals=operations.CreateAudioTranscriptionsMultipartGlobals(
+                app_url=self.sdk_configuration.globals.app_url,
+                app_name=self.sdk_configuration.globals.app_name,
+                
+            ),
+            security=self.sdk_configuration.security,
+            get_serialized_body=lambda: utils.serialize_request_body(
+                request.request_body,
+                False,
+                False,
+                "multipart",
+                operations.CreateAudioTranscriptionsMultipartRequestBody,
+            ),
+            allow_empty_value=None,
+            timeout_ms=timeout_ms,
+        )
+
+        if retries == UNSET:
+            if self.sdk_configuration.retry_config is not UNSET:
+                retries = self.sdk_configuration.retry_config
+            else:
+                retries = utils.DEFAULT_RETRY_CONFIG
+
+        retry_config = None
+        if isinstance(retries, utils.RetryConfig):
+            retry_config = (retries, utils.RETRY_STATUS_CODES)
+
+        http_res = await self.do_request_async(
+            hook_ctx=HookContext(
+                config=self.sdk_configuration,
+                base_url=base_url or "",
+                operation_id="createAudioTranscriptions_multipart",
+                oauth2_scopes=None,
+                security_source=get_security_from_env(
+                    self.sdk_configuration.security, components.Security
+                ),
+                tags=["STT"],
+                extensions=None,
+            ),
+            request=req,
+            is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
+            retry_config=retry_config,
+        )
+
+        response_data: Any = None
+        if utils.match_response(http_res, "200", "application/json"):
+            return unmarshal_json_response(components.STTResponse, http_res)
+        if utils.match_response(http_res, "400", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.BadRequestResponseErrorData, http_res
+            )
+            raise errors.BadRequestResponseError(response_data, http_res)
+        if utils.match_response(http_res, "401", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UnauthorizedResponseErrorData, http_res
+            )
+            raise errors.UnauthorizedResponseError(response_data, http_res)
+        if utils.match_response(http_res, "402", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.PaymentRequiredResponseErrorData, http_res
+            )
+            raise errors.PaymentRequiredResponseError(response_data, http_res)
+        if utils.match_response(http_res, "403", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.ForbiddenResponseErrorData, http_res
+            )
+            raise errors.ForbiddenResponseError(response_data, http_res)
+        if utils.match_response(http_res, "404", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.NotFoundResponseErrorData, http_res
+            )
+            raise errors.NotFoundResponseError(response_data, http_res)
+        if utils.match_response(http_res, "413", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.PayloadTooLargeResponseErrorData, http_res
+            )
+            raise errors.PayloadTooLargeResponseError(response_data, http_res)
+        if utils.match_response(http_res, "429", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.TooManyRequestsResponseErrorData, http_res
+            )
+            raise errors.TooManyRequestsResponseError(response_data, http_res)
+        if utils.match_response(http_res, "500", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.InternalServerResponseErrorData, http_res
+            )
+            raise errors.InternalServerResponseError(response_data, http_res)
+        if utils.match_response(http_res, "502", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.BadGatewayResponseErrorData, http_res
+            )
+            raise errors.BadGatewayResponseError(response_data, http_res)
+        if utils.match_response(http_res, "503", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.ServiceUnavailableResponseErrorData, http_res
+            )
+            raise errors.ServiceUnavailableResponseError(response_data, http_res)
+        if utils.match_response(http_res, "504", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.GatewayTimeoutResponseErrorData, http_res
+            )
+            raise errors.GatewayTimeoutResponseError(response_data, http_res)
+        if utils.match_response(http_res, "524", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.EdgeNetworkTimeoutResponseErrorData, http_res
+            )
+            raise errors.EdgeNetworkTimeoutResponseError(response_data, http_res)
+        if utils.match_response(http_res, "529", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.ProviderOverloadedResponseErrorData, http_res
+            )
+            raise errors.ProviderOverloadedResponseError(response_data, http_res)
+        if utils.match_response(http_res, "4XX", "*"):
+            http_res_text = await utils.stream_to_text_async(http_res)
+            raise errors.MelaraDefaultError(
+                messages.API_ERROR_OCCURRED, http_res, http_res_text
+            )
+        if utils.match_response(http_res, "5XX", "*"):
+            http_res_text = await utils.stream_to_text_async(http_res)
+            raise errors.MelaraDefaultError(
+                messages.API_ERROR_OCCURRED, http_res, http_res_text
+            )
+
+        raise errors.MelaraDefaultError(messages.UNEXPECTED_RESPONSE_RECEIVED, http_res)

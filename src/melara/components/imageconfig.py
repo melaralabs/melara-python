@@ -1,0 +1,11 @@
+from __future__ import annotations
+from typing import Any, List, Union
+from typing_extensions import TypeAliasType
+
+
+ImageConfigTypedDict = TypeAliasType(
+    "ImageConfigTypedDict", Union[str, float, List[Any]]
+)
+
+
+ImageConfig = TypeAliasType("ImageConfig", Union[str, float, List[Any]])

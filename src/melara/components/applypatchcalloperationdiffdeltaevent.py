@@ -1,0 +1,33 @@
+from __future__ import annotations
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+ApplyPatchCallOperationDiffDeltaEventType = Literal[
+    "response.apply_patch_call_operation_diff.delta",
+]
+
+
+class ApplyPatchCallOperationDiffDeltaEventTypedDict(TypedDict):
+    r"""Incremental chunk of `operation.diff` for an `apply_patch_call`. Matches OpenAI's streaming shape."""
+
+    delta: str
+    item_id: str
+    output_index: int
+    sequence_number: int
+    type: ApplyPatchCallOperationDiffDeltaEventType
+
+
+class ApplyPatchCallOperationDiffDeltaEvent(BaseModel):
+    r"""Incremental chunk of `operation.diff` for an `apply_patch_call`. Matches OpenAI's streaming shape."""
+
+    delta: str
+
+    item_id: str
+
+    output_index: int
+
+    sequence_number: int
+
+    type: ApplyPatchCallOperationDiffDeltaEventType

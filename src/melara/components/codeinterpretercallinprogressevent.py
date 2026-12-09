@@ -1,0 +1,30 @@
+from __future__ import annotations
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+CodeInterpreterCallInProgressEventType = Literal[
+    "response.code_interpreter_call.in_progress",
+]
+
+
+class CodeInterpreterCallInProgressEventTypedDict(TypedDict):
+    r"""Code interpreter call in progress"""
+
+    item_id: str
+    output_index: int
+    sequence_number: int
+    type: CodeInterpreterCallInProgressEventType
+
+
+class CodeInterpreterCallInProgressEvent(BaseModel):
+    r"""Code interpreter call in progress"""
+
+    item_id: str
+
+    output_index: int
+
+    sequence_number: int
+
+    type: CodeInterpreterCallInProgressEventType

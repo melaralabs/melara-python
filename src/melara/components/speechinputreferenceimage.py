@@ -1,0 +1,28 @@
+from __future__ import annotations
+from .speechinputreferenceimageinput import (
+    SpeechInputReferenceImageInput,
+    SpeechInputReferenceImageInputTypedDict,
+)
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+SpeechInputReferenceImageType = Literal["image_url",]
+
+
+class SpeechInputReferenceImageTypedDict(TypedDict):
+    r"""Reference image describing the desired voice. Cannot be combined with `input_audio` parts. Only routed to endpoints that support image references."""
+
+    image_url: SpeechInputReferenceImageInputTypedDict
+    r"""Reference image input object"""
+    type: SpeechInputReferenceImageType
+
+
+class SpeechInputReferenceImage(BaseModel):
+    r"""Reference image describing the desired voice. Cannot be combined with `input_audio` parts. Only routed to endpoints that support image references."""
+
+    image_url: SpeechInputReferenceImageInput
+    r"""Reference image input object"""
+
+    type: SpeechInputReferenceImageType

@@ -1,0 +1,33 @@
+from __future__ import annotations
+from .predictioncontenttext import PredictionContentText, PredictionContentTextTypedDict
+from melara.types import BaseModel
+from typing import List, Literal, Union
+from typing_extensions import TypeAliasType, TypedDict
+
+
+PredictionContentTypedDict = TypeAliasType(
+    "PredictionContentTypedDict", Union[str, List[PredictionContentTextTypedDict]]
+)
+
+
+PredictionContent = TypeAliasType(
+    "PredictionContent", Union[str, List[PredictionContentText]]
+)
+
+
+PredictionType = Literal["content",]
+
+
+class PredictionTypedDict(TypedDict):
+    r"""Static predicted output content. Supported models can use this to reduce latency when much of the response is known in advance."""
+
+    content: PredictionContentTypedDict
+    type: PredictionType
+
+
+class Prediction(BaseModel):
+    r"""Static predicted output content. Supported models can use this to reduce latency when much of the response is known in advance."""
+
+    content: PredictionContent
+
+    type: PredictionType

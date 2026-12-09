@@ -1,0 +1,28 @@
+from __future__ import annotations
+from melara.types import BaseModel, UnrecognizedStr
+from typing import Any, Dict, List, Literal, Union
+from typing_extensions import TypedDict
+
+
+CompoundFilterType = Union[
+    Literal[
+        "and",
+        "or",
+    ],
+    UnrecognizedStr,
+]
+
+
+class CompoundFilterTypedDict(TypedDict):
+    r"""A compound filter that combines multiple comparison or compound filters"""
+
+    filters: List[Dict[str, Any]]
+    type: CompoundFilterType
+
+
+class CompoundFilter(BaseModel):
+    r"""A compound filter that combines multiple comparison or compound filters"""
+
+    filters: List[Dict[str, Any]]
+
+    type: CompoundFilterType

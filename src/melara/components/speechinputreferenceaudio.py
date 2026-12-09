@@ -1,0 +1,28 @@
+from __future__ import annotations
+from .speechinputreferenceaudioinput import (
+    SpeechInputReferenceAudioInput,
+    SpeechInputReferenceAudioInputTypedDict,
+)
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+SpeechInputReferenceAudioType = Literal["input_audio",]
+
+
+class SpeechInputReferenceAudioTypedDict(TypedDict):
+    r"""Reference audio input for stateless voice cloning. Up to three parts per request; the Nth audio part is addressable from `input` as `@AudioN` on providers that support multiple references."""
+
+    input_audio: SpeechInputReferenceAudioInputTypedDict
+    r"""Reference audio input object"""
+    type: SpeechInputReferenceAudioType
+
+
+class SpeechInputReferenceAudio(BaseModel):
+    r"""Reference audio input for stateless voice cloning. Up to three parts per request; the Nth audio part is addressable from `input` as `@AudioN` on providers that support multiple references."""
+
+    input_audio: SpeechInputReferenceAudioInput
+    r"""Reference audio input object"""
+
+    type: SpeechInputReferenceAudioType

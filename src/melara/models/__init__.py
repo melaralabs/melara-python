@@ -1,0 +1,21 @@
+from typing import Any, TYPE_CHECKING
+
+from melara.utils.dynamic_imports import lazy_getattr, lazy_dir
+
+if TYPE_CHECKING:
+    from . import internal
+
+# package
+
+
+_sub_packages = ["internal"]
+
+
+def __getattr__(attr_name: str) -> Any:
+    return lazy_getattr(
+        attr_name, package=__package__, dynamic_imports={}, sub_packages=_sub_packages
+    )
+
+
+def __dir__():
+    return lazy_dir(dynamic_imports={}, sub_packages=_sub_packages)

@@ -1,0 +1,43 @@
+from __future__ import annotations
+from melara.types import BaseModel, UnrecognizedStr
+from typing import Literal, Union
+from typing_extensions import TypedDict
+
+
+ImageGenTextChunkEventPhase = Union[
+    Literal[
+        "content",
+        "reasoning",
+        "draft",
+    ],
+    UnrecognizedStr,
+]
+r"""The generation phase this chunk belongs to. `content` is the renderable output; `reasoning` and `draft` are intermediate provider phases."""
+
+
+ImageGenTextChunkEventType = Literal["image_generation.text_chunk",]
+r"""The event type"""
+
+
+class ImageGenTextChunkEventTypedDict(TypedDict):
+    r"""Emitted when a text chunk becomes available during streaming generation of text-based formats (e.g. SVG)"""
+
+    phase: ImageGenTextChunkEventPhase
+    r"""The generation phase this chunk belongs to. `content` is the renderable output; `reasoning` and `draft` are intermediate provider phases."""
+    text: str
+    r"""A text fragment of the image being generated (e.g. partial SVG markup)"""
+    type: ImageGenTextChunkEventType
+    r"""The event type"""
+
+
+class ImageGenTextChunkEvent(BaseModel):
+    r"""Emitted when a text chunk becomes available during streaming generation of text-based formats (e.g. SVG)"""
+
+    phase: ImageGenTextChunkEventPhase
+    r"""The generation phase this chunk belongs to. `content` is the renderable output; `reasoning` and `draft` are intermediate provider phases."""
+
+    text: str
+    r"""A text fragment of the image being generated (e.g. partial SVG markup)"""
+
+    type: ImageGenTextChunkEventType
+    r"""The event type"""

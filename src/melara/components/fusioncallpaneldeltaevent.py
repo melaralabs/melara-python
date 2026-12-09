@@ -1,0 +1,34 @@
+from __future__ import annotations
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+FusionCallPanelDeltaEventType = Literal["response.fusion_call.panel.delta",]
+
+
+class FusionCallPanelDeltaEventTypedDict(TypedDict):
+    r"""Incremental content token from a fusion panel model."""
+
+    delta: str
+    item_id: str
+    model: str
+    output_index: int
+    sequence_number: int
+    type: FusionCallPanelDeltaEventType
+
+
+class FusionCallPanelDeltaEvent(BaseModel):
+    r"""Incremental content token from a fusion panel model."""
+
+    delta: str
+
+    item_id: str
+
+    model: str
+
+    output_index: int
+
+    sequence_number: int
+
+    type: FusionCallPanelDeltaEventType

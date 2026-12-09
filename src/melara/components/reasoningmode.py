@@ -1,0 +1,13 @@
+from __future__ import annotations
+from melara.types import UnrecognizedStr
+from typing import Literal, Union
+
+
+ReasoningMode = Union[
+    Literal[
+        "standard",
+        "pro",
+    ],
+    UnrecognizedStr,
+]
+r"""Selects the reasoning mode. `standard` is the default; `pro` engages deeper reasoning on models that support it, billed at standard token rates. Only supported by OpenAI GPT-5.6 and newer."""

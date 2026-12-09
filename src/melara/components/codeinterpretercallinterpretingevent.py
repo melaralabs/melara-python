@@ -1,0 +1,30 @@
+from __future__ import annotations
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+CodeInterpreterCallInterpretingEventType = Literal[
+    "response.code_interpreter_call.interpreting",
+]
+
+
+class CodeInterpreterCallInterpretingEventTypedDict(TypedDict):
+    r"""Code interpreter is executing the code"""
+
+    item_id: str
+    output_index: int
+    sequence_number: int
+    type: CodeInterpreterCallInterpretingEventType
+
+
+class CodeInterpreterCallInterpretingEvent(BaseModel):
+    r"""Code interpreter is executing the code"""
+
+    item_id: str
+
+    output_index: int
+
+    sequence_number: int
+
+    type: CodeInterpreterCallInterpretingEventType

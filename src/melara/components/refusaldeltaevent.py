@@ -1,0 +1,34 @@
+from __future__ import annotations
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+RefusalDeltaEventType = Literal["response.refusal.delta",]
+
+
+class RefusalDeltaEventTypedDict(TypedDict):
+    r"""Event emitted when a refusal delta is streamed"""
+
+    content_index: int
+    delta: str
+    item_id: str
+    output_index: int
+    sequence_number: int
+    type: RefusalDeltaEventType
+
+
+class RefusalDeltaEvent(BaseModel):
+    r"""Event emitted when a refusal delta is streamed"""
+
+    content_index: int
+
+    delta: str
+
+    item_id: str
+
+    output_index: int
+
+    sequence_number: int
+
+    type: RefusalDeltaEventType

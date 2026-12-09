@@ -1,0 +1,33 @@
+from __future__ import annotations
+from dataclasses import dataclass, field
+import httpx
+from melara.components import (
+    forbiddenresponseerrordata as components_forbiddenresponseerrordata,
+)
+from melara.errors import MelaraError
+from melara.locales import en as messages
+from melara.types import BaseModel, OptionalNullable, UNSET
+from typing import Optional
+
+
+class ForbiddenResponseErrorData(BaseModel):
+    error: components_forbiddenresponseerrordata.ForbiddenResponseErrorData
+    r"""Error data for ForbiddenResponse"""
+    user_id: OptionalNullable[str] = UNSET
+
+
+@dataclass(unsafe_hash=True)
+class ForbiddenResponseError(MelaraError):
+    r"""Forbidden - Authentication successful but insufficient permissions"""
+
+    data: ForbiddenResponseErrorData = field(hash=False)
+
+    def __init__(
+        self,
+        data: ForbiddenResponseErrorData,
+        raw_response: httpx.Response,
+        body: Optional[str] = None,
+    ):
+        message = messages.API_REQUEST_FAILED
+        super().__init__(message, raw_response, body)
+        object.__setattr__(self, "data", data)

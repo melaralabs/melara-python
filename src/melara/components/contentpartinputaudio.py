@@ -1,0 +1,19 @@
+from __future__ import annotations
+from .multimodalmedia import MultimodalMedia, MultimodalMediaTypedDict
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+ContentPartInputAudioType = Literal["input_audio",]
+
+
+class ContentPartInputAudioTypedDict(TypedDict):
+    input_audio: MultimodalMediaTypedDict
+    type: ContentPartInputAudioType
+
+
+class ContentPartInputAudio(BaseModel):
+    input_audio: MultimodalMedia
+
+    type: ContentPartInputAudioType

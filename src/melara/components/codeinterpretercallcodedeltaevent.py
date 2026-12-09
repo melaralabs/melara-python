@@ -1,0 +1,33 @@
+from __future__ import annotations
+from melara.types import BaseModel
+from typing import Literal
+from typing_extensions import TypedDict
+
+
+CodeInterpreterCallCodeDeltaEventType = Literal[
+    "response.code_interpreter_call_code.delta",
+]
+
+
+class CodeInterpreterCallCodeDeltaEventTypedDict(TypedDict):
+    r"""Incremental chunk of code being streamed for a `code_interpreter_call`."""
+
+    delta: str
+    item_id: str
+    output_index: int
+    sequence_number: int
+    type: CodeInterpreterCallCodeDeltaEventType
+
+
+class CodeInterpreterCallCodeDeltaEvent(BaseModel):
+    r"""Incremental chunk of code being streamed for a `code_interpreter_call`."""
+
+    delta: str
+
+    item_id: str
+
+    output_index: int
+
+    sequence_number: int
+
+    type: CodeInterpreterCallCodeDeltaEventType

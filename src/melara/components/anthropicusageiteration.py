@@ -1,0 +1,41 @@
+from __future__ import annotations
+from .anthropicadvisormessageusageiteration import (
+    AnthropicAdvisorMessageUsageIteration,
+    AnthropicAdvisorMessageUsageIterationTypedDict,
+)
+from .anthropiccompactionusageiteration import (
+    AnthropicCompactionUsageIteration,
+    AnthropicCompactionUsageIterationTypedDict,
+)
+from .anthropicmessageusageiteration import (
+    AnthropicMessageUsageIteration,
+    AnthropicMessageUsageIterationTypedDict,
+)
+from .anthropicunknownusageiteration import (
+    AnthropicUnknownUsageIteration,
+    AnthropicUnknownUsageIterationTypedDict,
+)
+from typing import Union
+from typing_extensions import TypeAliasType
+
+
+AnthropicUsageIterationTypedDict = TypeAliasType(
+    "AnthropicUsageIterationTypedDict",
+    Union[
+        AnthropicCompactionUsageIterationTypedDict,
+        AnthropicUnknownUsageIterationTypedDict,
+        AnthropicMessageUsageIterationTypedDict,
+        AnthropicAdvisorMessageUsageIterationTypedDict,
+    ],
+)
+
+
+AnthropicUsageIteration = TypeAliasType(
+    "AnthropicUsageIteration",
+    Union[
+        AnthropicCompactionUsageIteration,
+        AnthropicUnknownUsageIteration,
+        AnthropicMessageUsageIteration,
+        AnthropicAdvisorMessageUsageIteration,
+    ],
+)
