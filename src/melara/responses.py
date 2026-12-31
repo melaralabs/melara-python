@@ -1878,3 +1878,33 @@ class Responses(BaseSDK):
         raise errors.MelaraDefaultError(
             messages.UNEXPECTED_RESPONSE_RECEIVED, http_res, http_res_text
         )
+
+    def compact(self, *, model: str, input: Any, **kwargs: Any) -> Any:
+        from melara._rest import require_non_empty_str, send_json, split_options
+
+        require_non_empty_str(model, "model")
+        fields, options = split_options(kwargs)
+        return send_json(
+            self,
+            method="POST",
+            path="/responses/compact",
+            operation_id="compactResponses",
+            tag="Responses",
+            json_body={"model": model, "input": input, **fields},
+            options=options,
+        )
+
+    async def compact_async(self, *, model: str, input: Any, **kwargs: Any) -> Any:
+        from melara._rest import require_non_empty_str, send_json_async, split_options
+
+        require_non_empty_str(model, "model")
+        fields, options = split_options(kwargs)
+        return await send_json_async(
+            self,
+            method="POST",
+            path="/responses/compact",
+            operation_id="compactResponses",
+            tag="Responses",
+            json_body={"model": model, "input": input, **fields},
+            options=options,
+        )

@@ -1,13 +1,16 @@
 from melara.locales import en as messages
 import asyncio
+import inspect
 import random
 import time
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 import math
-from typing import List, Optional
+from typing import Any, Callable, List, Optional, Tuple
 
 import httpx
+import httpx._content as httpx_content
+import httpx._multipart as httpx_multipart
 
 
 class BackoffStrategy:
@@ -169,6 +172,84 @@ def _status_matches(status_code: int, status_codes: List[str]) -> bool:
     return False
 
 
+def _seek_offset(fileobj: Any) -> Optional[int]:
+    seek = getattr(fileobj, "seek", None)
+    if not callable(seek) or inspect.iscoroutinefunction(seek):
+        return None
+    seekable = getattr(fileobj, "seekable", None)
+    if callable(seekable):
+        if inspect.iscoroutinefunction(seekable):
+            return None
+        try:
+            is_seekable = seekable()
+        except Exception:
+            return None
+        if inspect.isawaitable(is_seekable) or not is_seekable:
+            return None
+    tell = getattr(fileobj, "tell", None)
+    if callable(tell):
+        if inspect.iscoroutinefunction(tell):
+            return None
+        try:
+            pos = tell()
+            if inspect.isawaitable(pos) or not isinstance(pos, int) or isinstance(pos, bool):
+                return None
+            return pos
+        except Exception:
+            return None
+    return 0
+
+
+def prepare_request_replay(request: httpx.Request) -> Tuple[bool, Callable[[], None]]:
+    if "_content" in request.__dict__:
+        return True, lambda: None
+    stream = request.stream
+    if isinstance(stream, httpx.ByteStream):
+        return True, lambda: None
+    if isinstance(stream, httpx_multipart.MultipartStream):
+        saved: List[Tuple[Any, int]] = []
+        for field in stream.fields:
+            fileobj = getattr(field, "file", None)
+            if fileobj is None or isinstance(fileobj, (str, bytes)):
+                continue
+            offset = _seek_offset(fileobj)
+            if offset is None:
+                return False, lambda: None
+            saved.append((fileobj, offset))
+
+        def _rewind_multipart() -> None:
+            for fileobj, offset in saved:
+                fileobj.seek(offset)
+
+        return True, _rewind_multipart
+    inner = getattr(stream, "_stream", None) if isinstance(
+        stream, (httpx_content.IteratorByteStream, httpx_content.AsyncIteratorByteStream)
+    ) else None
+    if inner is not None:
+        offset = _seek_offset(inner)
+        if offset is not None:
+            def _rewind_inner() -> None:
+                inner.seek(offset)
+                if hasattr(stream, "_is_stream_consumed"):
+                    setattr(stream, "_is_stream_consumed", False)
+
+            return True, _rewind_inner
+        return False, lambda: None
+    offset = _seek_offset(stream)
+    seek_fn: Any = getattr(stream, "seek", None)
+    if offset is not None and callable(seek_fn):
+        def _rewind_stream() -> None:
+            seek_fn(offset)
+
+        return True, _rewind_stream
+    return False, lambda: None
+
+
+def is_request_replayable(request: httpx.Request) -> bool:
+    replayable, _rewind = prepare_request_replay(request)
+    return replayable
+
+
 def _is_final(response: httpx.Response) -> bool:
     try:
         body = response.json()
@@ -224,7 +305,7 @@ def _get_sleep_interval(
     return min(sleep, max_interval / 1000)
 
 
-def retry(func, retries: Retries):
+def retry(func, retries: Retries, should_retry: Optional[Callable[[], bool]] = None):
     if retries.config.strategy == "backoff":
 
         def do_request() -> httpx.Response:
@@ -232,12 +313,16 @@ def retry(func, retries: Retries):
             try:
                 res = func()
 
-                if _status_matches(res.status_code, retries.status_codes):
+                if _status_matches(res.status_code, retries.status_codes) and (
+                    should_retry is None or should_retry()
+                ):
                     res.read()
                     if not _is_final(res):
                         raise TemporaryError(res)
             except _NOT_SENT as exception:
-                if retries.config.retry_connection_errors:
+                if retries.config.retry_connection_errors and (
+                    should_retry is None or should_retry()
+                ):
                     raise
 
                 raise PermanentError(exception) from exception
@@ -260,7 +345,9 @@ def retry(func, retries: Retries):
     return func()
 
 
-async def retry_async(func, retries: Retries):
+async def retry_async(
+    func, retries: Retries, should_retry: Optional[Callable[[], bool]] = None
+):
     if retries.config.strategy == "backoff":
 
         async def do_request() -> httpx.Response:
@@ -268,12 +355,16 @@ async def retry_async(func, retries: Retries):
             try:
                 res = await func()
 
-                if _status_matches(res.status_code, retries.status_codes):
+                if _status_matches(res.status_code, retries.status_codes) and (
+                    should_retry is None or should_retry()
+                ):
                     await res.aread()
                     if not _is_final(res):
                         raise TemporaryError(res)
             except _NOT_SENT as exception:
-                if retries.config.retry_connection_errors:
+                if retries.config.retry_connection_errors and (
+                    should_retry is None or should_retry()
+                ):
                     raise
 
                 raise PermanentError(exception) from exception

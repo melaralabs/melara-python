@@ -18,6 +18,30 @@ r"""Video processing mode. `agentic` enables agentic video processing and `stati
 InputVideoType = Literal["input_video",]
 
 
+class InputVideoMetadataTypedDict(TypedDict):
+    fps: NotRequired[float]
+    start_offset: NotRequired[str]
+    end_offset: NotRequired[str]
+
+
+class InputVideoMetadata(BaseModel):
+    fps: Optional[float] = None
+    start_offset: Optional[str] = None
+    end_offset: Optional[str] = None
+
+    @model_serializer(mode="wrap")
+    def serialize_model(self, handler):
+        optional_fields = set(["fps", "start_offset", "end_offset"])
+        serialized = handler(self)
+        return {
+            k: v
+            for n, f in type(self).model_fields.items()
+            for k in [f.alias or n]
+            for v in [serialized.get(k, serialized.get(n))]
+            if v != UNSET_SENTINEL and (v is not None or k not in optional_fields)
+        }
+
+
 class InputVideoTypedDict(TypedDict):
     r"""Video input content item"""
 
@@ -26,6 +50,7 @@ class InputVideoTypedDict(TypedDict):
     r"""A base64 data URL or remote URL that resolves to a video file"""
     processing: NotRequired[InputVideoProcessing]
     r"""Video processing mode. `agentic` enables agentic video processing and `static` forces fixed-rate frame sampling on providers that support it (currently Google Gemini)."""
+    video_metadata: NotRequired[InputVideoMetadataTypedDict]
 
 
 class InputVideo(BaseModel):
@@ -39,9 +64,11 @@ class InputVideo(BaseModel):
     processing: Optional[InputVideoProcessing] = None
     r"""Video processing mode. `agentic` enables agentic video processing and `static` forces fixed-rate frame sampling on providers that support it (currently Google Gemini)."""
 
+    video_metadata: Optional[InputVideoMetadata] = None
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["processing"])
+        optional_fields = set(["processing", "video_metadata"])
         serialized = handler(self)
         m = {}
 

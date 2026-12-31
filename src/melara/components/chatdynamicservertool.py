@@ -5,17 +5,33 @@ from typing import Literal, Any, Dict, Optional
 from typing_extensions import NotRequired, TypedDict
 
 
-class ChatDynamicServerToolTypedDict(TypedDict):
-    r"""Melara web search tool configuration."""
+ChatDynamicServerToolType = Literal[
+    "melara:web_search",
+    "melara:web_fetch",
+    "melara:advisor",
+    "melara:subagent",
+    "melara:fusion",
+    "melara:apply_patch",
+    "melara:files",
+    "melara:image_generation",
+    "melara:datetime",
+    "melara:docs_search",
+    "melara:tool_search",
+    "melara:search_models",
+]
 
-    type: Literal["melara:web_search"]
+
+class ChatDynamicServerToolTypedDict(TypedDict):
+    r"""Melara server tool configuration."""
+
+    type: ChatDynamicServerToolType
     parameters: NotRequired[Dict[str, Any]]
 
 
 class ChatDynamicServerTool(BaseModel):
-    r"""Melara web search tool configuration."""
+    r"""Melara server tool configuration."""
 
-    type: Literal["melara:web_search"]
+    type: ChatDynamicServerToolType
 
     parameters: Optional[Dict[str, Any]] = None
 

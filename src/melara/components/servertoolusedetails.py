@@ -17,6 +17,7 @@ class ServerToolUseDetailsTypedDict(TypedDict):
     r"""Number of Melara server tool calls that executed and produced a result."""
     tool_calls_requested: NotRequired[Nullable[int]]
     r"""Total number of Melara server-orchestrated tool calls the model requested, across all tool types. Provider-native tools (e.g. native web search) are not counted here."""
+    web_fetch_requests: NotRequired[Nullable[int]]
     web_search_requests: NotRequired[Nullable[int]]
     r"""Number of web searches performed by server-side tools. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two."""
 
@@ -30,16 +31,28 @@ class ServerToolUseDetails(BaseModel):
     tool_calls_requested: OptionalNullable[int] = UNSET
     r"""Total number of Melara server-orchestrated tool calls the model requested, across all tool types. Provider-native tools (e.g. native web search) are not counted here."""
 
+    web_fetch_requests: OptionalNullable[int] = UNSET
+
     web_search_requests: OptionalNullable[int] = UNSET
     r"""Number of web searches performed by server-side tools. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
-            ["tool_calls_executed", "tool_calls_requested", "web_search_requests"]
+            [
+                "tool_calls_executed",
+                "tool_calls_requested",
+                "web_fetch_requests",
+                "web_search_requests",
+            ]
         )
         nullable_fields = set(
-            ["tool_calls_executed", "tool_calls_requested", "web_search_requests"]
+            [
+                "tool_calls_executed",
+                "tool_calls_requested",
+                "web_fetch_requests",
+                "web_search_requests",
+            ]
         )
         serialized = handler(self)
         m = {}

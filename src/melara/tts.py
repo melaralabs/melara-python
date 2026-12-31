@@ -7,6 +7,7 @@ from melara.types import OptionalNullable, UNSET
 from melara.utils import get_security_from_env
 from melara.utils.unmarshal_json_response import unmarshal_json_response
 from typing import Any, Iterable, List, Mapping, Optional, Union
+from melara._rest import send_json, send_json_async, split_options
 
 
 class TTS(BaseSDK):
@@ -27,6 +28,7 @@ class TTS(BaseSDK):
             ]
         ] = None,
         instructions: Optional[str] = None,
+        output_delivery: Optional[components.SpeechRequestOutputDelivery] = None,
         response_format: Optional[components.SpeechRequestResponseFormat] = "pcm",
         session_id: Optional[str] = None,
         speed: Optional[float] = None,
@@ -63,6 +65,8 @@ class TTS(BaseSDK):
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
         :param http_headers: Additional headers to set or replace on requests.
         """
+        if output_delivery is not None and output_delivery not in ("stream", "url"):
+            raise ValueError(messages.OUTPUT_DELIVERY_INVALID)
         base_url = None
         url_variables = None
         if timeout_ms is None:
@@ -84,6 +88,7 @@ class TTS(BaseSDK):
                 ),
                 instructions=instructions,
                 model=model,
+                output_delivery=output_delivery,
                 response_format=response_format,
                 session_id=session_id,
                 speed=speed,
@@ -104,7 +109,7 @@ class TTS(BaseSDK):
             request_has_path_params=False,
             request_has_query_params=True,
             user_agent_header="user-agent",
-            accept_header_value="audio/*",
+            accept_header_value="audio/*, application/json;q=0.9" if output_delivery == "url" else "audio/*",
             http_headers=http_headers,
             _globals=operations.CreateAudioSpeechGlobals(
                 app_url=self.sdk_configuration.globals.app_url,
@@ -149,6 +154,9 @@ class TTS(BaseSDK):
 
         response_data: Any = None
         if utils.match_response(http_res, "200", "audio/*"):
+            return http_res
+        if output_delivery == "url" and utils.match_response(http_res, "200", "application/json"):
+            http_res.read()
             return http_res
         if utils.match_response(http_res, "400", "application/json"):
             http_res_text = utils.stream_to_text(http_res)
@@ -269,6 +277,7 @@ class TTS(BaseSDK):
             ]
         ] = None,
         instructions: Optional[str] = None,
+        output_delivery: Optional[components.SpeechRequestOutputDelivery] = None,
         response_format: Optional[components.SpeechRequestResponseFormat] = "pcm",
         session_id: Optional[str] = None,
         speed: Optional[float] = None,
@@ -305,6 +314,8 @@ class TTS(BaseSDK):
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
         :param http_headers: Additional headers to set or replace on requests.
         """
+        if output_delivery is not None and output_delivery not in ("stream", "url"):
+            raise ValueError(messages.OUTPUT_DELIVERY_INVALID)
         base_url = None
         url_variables = None
         if timeout_ms is None:
@@ -326,6 +337,7 @@ class TTS(BaseSDK):
                 ),
                 instructions=instructions,
                 model=model,
+                output_delivery=output_delivery,
                 response_format=response_format,
                 session_id=session_id,
                 speed=speed,
@@ -346,7 +358,7 @@ class TTS(BaseSDK):
             request_has_path_params=False,
             request_has_query_params=True,
             user_agent_header="user-agent",
-            accept_header_value="audio/*",
+            accept_header_value="audio/*, application/json;q=0.9" if output_delivery == "url" else "audio/*",
             http_headers=http_headers,
             _globals=operations.CreateAudioSpeechGlobals(
                 app_url=self.sdk_configuration.globals.app_url,
@@ -391,6 +403,9 @@ class TTS(BaseSDK):
 
         response_data: Any = None
         if utils.match_response(http_res, "200", "audio/*"):
+            return http_res
+        if output_delivery == "url" and utils.match_response(http_res, "200", "application/json"):
+            await http_res.aread()
             return http_res
         if utils.match_response(http_res, "400", "application/json"):
             http_res_text = await utils.stream_to_text_async(http_res)
@@ -494,4 +509,30 @@ class TTS(BaseSDK):
         http_res_text = await utils.stream_to_text_async(http_res)
         raise errors.MelaraDefaultError(
             messages.UNEXPECTED_RESPONSE_RECEIVED, http_res, http_res_text
+        )
+
+    def list_models(self, **kwargs: Any) -> Any:
+        extra, options = split_options(kwargs)
+        if extra:
+            raise ValueError(messages.MODEL_LIST_NO_QUERY)
+        return send_json(
+            self,
+            method="GET",
+            path="/audio/speech/models",
+            operation_id="listSpeechModels",
+            tag="TTS",
+            options=options,
+        )
+
+    async def list_models_async(self, **kwargs: Any) -> Any:
+        extra, options = split_options(kwargs)
+        if extra:
+            raise ValueError(messages.MODEL_LIST_NO_QUERY)
+        return await send_json_async(
+            self,
+            method="GET",
+            path="/audio/speech/models",
+            operation_id="listSpeechModels",
+            tag="TTS",
+            options=options,
         )

@@ -48,6 +48,7 @@ class ImageGenerationResponseTypedDict(TypedDict):
     r"""Unix timestamp (seconds) when the image was generated"""
     data: List[ImageGenerationResponseDataTypedDict]
     r"""Generated images"""
+    expires_at: NotRequired[int]
     usage: NotRequired[ImageGenerationUsageTypedDict]
     r"""Token and cost usage for the image generation request, when available"""
 
@@ -61,12 +62,14 @@ class ImageGenerationResponse(BaseModel):
     data: List[ImageGenerationResponseData]
     r"""Generated images"""
 
+    expires_at: Optional[int] = None
+
     usage: Optional[ImageGenerationUsage] = None
     r"""Token and cost usage for the image generation request, when available"""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["usage"])
+        optional_fields = set(["expires_at", "usage"])
         serialized = handler(self)
         m = {}
 

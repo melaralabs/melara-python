@@ -439,6 +439,8 @@ if TYPE_CHECKING:
         ChatUsageCompletionTokensDetailsTypedDict,
         ChatUsagePromptTokensDetails,
         ChatUsagePromptTokensDetailsTypedDict,
+        CacheWriteTokensDetails,
+        CacheWriteTokensDetailsTypedDict,
         ChatUsageTypedDict,
     )
     from .chatusermessage import (
@@ -1008,6 +1010,8 @@ if TYPE_CHECKING:
     from .inputvideo import (
         InputVideo,
         InputVideoProcessing,
+        InputVideoMetadata,
+        InputVideoMetadataTypedDict,
         InputVideoType,
         InputVideoTypedDict,
     )
@@ -1762,6 +1766,7 @@ if TYPE_CHECKING:
     )
     from .speechrequest import (
         SpeechRequest,
+        SpeechRequestOutputDelivery,
         SpeechRequestResponseFormat,
         SpeechRequestTypedDict,
     )
@@ -2280,6 +2285,8 @@ __all__ = [
     "ChatUsageCompletionTokensDetailsTypedDict",
     "ChatUsagePromptTokensDetails",
     "ChatUsagePromptTokensDetailsTypedDict",
+    "CacheWriteTokensDetails",
+    "CacheWriteTokensDetailsTypedDict",
     "ChatUsageTypedDict",
     "ChatUserMessage",
     "ChatUserMessageContent",
@@ -2703,6 +2710,8 @@ __all__ = [
     "InputTextTypedDict",
     "InputVideo",
     "InputVideoProcessing",
+    "InputVideoMetadata",
+    "InputVideoMetadataTypedDict",
     "InputVideoType",
     "InputVideoTypedDict",
     "InternalServerResponseErrorData",
@@ -3262,6 +3271,7 @@ __all__ = [
     "SpeechInputReferenceTextType",
     "SpeechInputReferenceTextTypedDict",
     "SpeechRequest",
+    "SpeechRequestOutputDelivery",
     "SpeechRequestResponseFormat",
     "SpeechRequestTypedDict",
     "SpeechTurn",
@@ -3733,6 +3743,8 @@ _dynamic_imports: dict[str, str] = {
     "ChatUsageCompletionTokensDetailsTypedDict": ".chatusage",
     "ChatUsagePromptTokensDetails": ".chatusage",
     "ChatUsagePromptTokensDetailsTypedDict": ".chatusage",
+    "CacheWriteTokensDetails": ".chatusage",
+    "CacheWriteTokensDetailsTypedDict": ".chatusage",
     "ChatUsageTypedDict": ".chatusage",
     "ChatUserMessage": ".chatusermessage",
     "ChatUserMessageContent": ".chatusermessage",
@@ -4156,6 +4168,8 @@ _dynamic_imports: dict[str, str] = {
     "InputTextTypedDict": ".inputtext",
     "InputVideo": ".inputvideo",
     "InputVideoProcessing": ".inputvideo",
+    "InputVideoMetadata": ".inputvideo",
+    "InputVideoMetadataTypedDict": ".inputvideo",
     "InputVideoType": ".inputvideo",
     "InputVideoTypedDict": ".inputvideo",
     "InternalServerResponseErrorData": ".internalserverresponseerrordata",
@@ -4715,6 +4729,7 @@ _dynamic_imports: dict[str, str] = {
     "SpeechInputReferenceTextType": ".speechinputreferencetext",
     "SpeechInputReferenceTextTypedDict": ".speechinputreferencetext",
     "SpeechRequest": ".speechrequest",
+    "SpeechRequestOutputDelivery": ".speechrequest",
     "SpeechRequestResponseFormat": ".speechrequest",
     "SpeechRequestTypedDict": ".speechrequest",
     "SpeechTurn": ".speechturn",

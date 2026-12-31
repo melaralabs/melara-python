@@ -70,7 +70,12 @@ class EventStream(Generic[T]):
 
     def close(self):
         self._closed = True
-        self.response.close()
+        try:
+            self.generator.close()
+        except ValueError:
+            pass
+        finally:
+            self.response.close()
 
 
 class EventStreamAsync(Generic[T]):
@@ -123,7 +128,12 @@ class EventStreamAsync(Generic[T]):
 
     async def close(self):
         self._closed = True
-        await self.response.aclose()
+        try:
+            await self.generator.aclose()
+        except RuntimeError:
+            pass
+        finally:
+            await self.response.aclose()
 
 
 @dataclass
@@ -157,13 +167,15 @@ async def stream_events_async(
     require_sentinel: bool = False,
     on_sentinel: Optional[Callable[[], None]] = None,
 ) -> AsyncGenerator[T, None]:
+    chunks = None
     try:
         buffer = bytearray()
         position = 0
         bom_checked = False
         event_id: Optional[str] = None
         seen_sentinel = False
-        async for chunk in response.aiter_bytes():
+        chunks = response.aiter_bytes()
+        async for chunk in chunks:
             old_len = len(buffer)
             buffer += chunk
             if not bom_checked:
@@ -236,6 +248,10 @@ async def stream_events_async(
                 body="",
             )
     finally:
+        aclose: Any = getattr(chunks, "aclose", None) if chunks is not None else None
+        if callable(aclose):
+            close_coro: Any = aclose()
+            await close_coro
         await response.aclose()
 
 
@@ -247,13 +263,15 @@ def stream_events(
     require_sentinel: bool = False,
     on_sentinel: Optional[Callable[[], None]] = None,
 ) -> Generator[T, None, None]:
+    chunks = None
     try:
         buffer = bytearray()
         position = 0
         bom_checked = False
         event_id: Optional[str] = None
         seen_sentinel = False
-        for chunk in response.iter_bytes():
+        chunks = response.iter_bytes()
+        for chunk in chunks:
             old_len = len(buffer)
             buffer += chunk
             if not bom_checked:
@@ -326,6 +344,9 @@ def stream_events(
                 body="",
             )
     finally:
+        close: Any = getattr(chunks, "close", None) if chunks is not None else None
+        if callable(close):
+            close()
         response.close()
 
 

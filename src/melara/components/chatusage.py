@@ -81,6 +81,28 @@ class ChatUsageCompletionTokensDetails(BaseModel):
         return m
 
 
+class CacheWriteTokensDetailsTypedDict(TypedDict):
+    ttl_30m_tokens: NotRequired[int]
+    ttl_12h_tokens: NotRequired[int]
+
+
+class CacheWriteTokensDetails(BaseModel):
+    ttl_30m_tokens: Optional[int] = None
+    ttl_12h_tokens: Optional[int] = None
+
+    @model_serializer(mode="wrap")
+    def serialize_model(self, handler):
+        optional_fields = set(["ttl_30m_tokens", "ttl_12h_tokens"])
+        serialized = handler(self)
+        return {
+            k: v
+            for n, f in type(self).model_fields.items()
+            for k in [f.alias or n]
+            for v in [serialized.get(k, serialized.get(n))]
+            if v != UNSET_SENTINEL and (v is not None or k not in optional_fields)
+        }
+
+
 class ChatUsagePromptTokensDetailsTypedDict(TypedDict):
     r"""Detailed prompt token usage"""
 
@@ -88,6 +110,7 @@ class ChatUsagePromptTokensDetailsTypedDict(TypedDict):
     r"""Audio input tokens"""
     cache_write_tokens: NotRequired[int]
     r"""Tokens written to cache. Only returned for models with explicit caching and cache write pricing."""
+    cache_write_tokens_details: NotRequired[CacheWriteTokensDetailsTypedDict]
     cached_tokens: NotRequired[int]
     r"""Cached prompt tokens"""
     video_tokens: NotRequired[int]
@@ -103,6 +126,8 @@ class ChatUsagePromptTokensDetails(BaseModel):
     cache_write_tokens: Optional[int] = None
     r"""Tokens written to cache. Only returned for models with explicit caching and cache write pricing."""
 
+    cache_write_tokens_details: Optional[CacheWriteTokensDetails] = None
+
     cached_tokens: Optional[int] = None
     r"""Cached prompt tokens"""
 
@@ -112,7 +137,13 @@ class ChatUsagePromptTokensDetails(BaseModel):
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
-            ["audio_tokens", "cache_write_tokens", "cached_tokens", "video_tokens"]
+            [
+                "audio_tokens",
+                "cache_write_tokens",
+                "cache_write_tokens_details",
+                "cached_tokens",
+                "video_tokens",
+            ]
         )
         serialized = handler(self)
         m = {}

@@ -38,6 +38,14 @@ if TYPE_CHECKING:
     from melara.stt import STT
     from melara.realtime import Realtime
     from melara.search import Search
+    from melara.videos import Videos
+    from melara.batches import Batches
+    from melara.rerank import Rerank
+    from melara.decisions import Decisions
+    from melara.extractions import Extractions
+    from melara.generations import Generations
+    from melara.tools import Tools
+    from melara.messages import Messages
 
 
 class Melara(BaseSDK):
@@ -54,6 +62,14 @@ class Melara(BaseSDK):
     stt: "STT"
     realtime: "Realtime"
     search: "Search"
+    videos: "Videos"
+    batches: "Batches"
+    rerank: "Rerank"
+    decisions: "Decisions"
+    extractions: "Extractions"
+    generations: "Generations"
+    tools: "Tools"
+    messages: "Messages"
     _sub_sdk_map = {
         "chat": ("melara.chat", "Chat"),
         "responses": ("melara.responses", "Responses"),
@@ -66,6 +82,14 @@ class Melara(BaseSDK):
         "stt": ("melara.stt", "STT"),
         "realtime": ("melara.realtime", "Realtime"),
         "search": ("melara.search", "Search"),
+        "videos": ("melara.videos", "Videos"),
+        "batches": ("melara.batches", "Batches"),
+        "rerank": ("melara.rerank", "Rerank"),
+        "decisions": ("melara.decisions", "Decisions"),
+        "extractions": ("melara.extractions", "Extractions"),
+        "generations": ("melara.generations", "Generations"),
+        "tools": ("melara.tools", "Tools"),
+        "messages": ("melara.messages", "Messages"),
     }
 
     def __init__(
@@ -216,7 +240,9 @@ class Melara(BaseSDK):
         top_p: Optional[float] = None,
         reasoning: Optional[Mapping[str, Any]] = None,
         guardrails: Optional[Sequence[str]] = None,
-        tools: Optional[Sequence["AgentTool"]] = None,
+        tools: Optional[Sequence[Any]] = None,
+        tool_choice: Optional[Union[str, Mapping[str, Any]]] = None,
+        parallel_tool_calls: Optional[bool] = None,
         max_turns: int = 10,
         stop_when: Optional[Sequence["StopCondition"]] = None,
         stream: bool = False,
@@ -226,6 +252,8 @@ class Melara(BaseSDK):
         reject_tool_calls: Optional[Union[Sequence[str], Mapping[str, str]]] = None,
         tool_outputs: Optional[Sequence["ToolOutputInput"]] = None,
         cancel_event: Optional[Any] = None,
+        hooks: Optional[Any] = None,
+        doom_loop: Optional[Any] = None,
         retries: OptionalNullable[RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -245,6 +273,8 @@ class Melara(BaseSDK):
             reasoning=reasoning,
             guardrails=guardrails,
             tools=tools,
+            tool_choice=tool_choice,
+            parallel_tool_calls=parallel_tool_calls,
             max_turns=max_turns,
             stop_when=stop_when,
             stream=stream,
@@ -254,6 +284,8 @@ class Melara(BaseSDK):
             reject_tool_calls=reject_tool_calls,
             tool_outputs=tool_outputs,
             cancel_event=cancel_event,
+            hooks=hooks,
+            doom_loop=doom_loop,
             retries=retries,
             server_url=server_url,
             timeout_ms=timeout_ms,
@@ -272,7 +304,9 @@ class Melara(BaseSDK):
         top_p: Optional[float] = None,
         reasoning: Optional[Mapping[str, Any]] = None,
         guardrails: Optional[Sequence[str]] = None,
-        tools: Optional[Sequence["AgentTool"]] = None,
+        tools: Optional[Sequence[Any]] = None,
+        tool_choice: Optional[Union[str, Mapping[str, Any]]] = None,
+        parallel_tool_calls: Optional[bool] = None,
         max_turns: int = 10,
         stop_when: Optional[Sequence["StopCondition"]] = None,
         stream: bool = False,
@@ -282,6 +316,8 @@ class Melara(BaseSDK):
         reject_tool_calls: Optional[Union[Sequence[str], Mapping[str, str]]] = None,
         tool_outputs: Optional[Sequence["ToolOutputInput"]] = None,
         cancel_event: Optional[Any] = None,
+        hooks: Optional[Any] = None,
+        doom_loop: Optional[Any] = None,
         retries: OptionalNullable[RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -301,6 +337,8 @@ class Melara(BaseSDK):
             reasoning=reasoning,
             guardrails=guardrails,
             tools=tools,
+            tool_choice=tool_choice,
+            parallel_tool_calls=parallel_tool_calls,
             max_turns=max_turns,
             stop_when=stop_when,
             stream=stream,
@@ -310,6 +348,8 @@ class Melara(BaseSDK):
             reject_tool_calls=reject_tool_calls,
             tool_outputs=tool_outputs,
             cancel_event=cancel_event,
+            hooks=hooks,
+            doom_loop=doom_loop,
             retries=retries,
             server_url=server_url,
             timeout_ms=timeout_ms,

@@ -14,6 +14,7 @@ from melara.utils import (
     get_body_content,
     run_sync_in_thread,
 )
+from melara.utils.retries import prepare_request_replay
 from typing import Callable, Dict, List, Mapping, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
@@ -275,10 +276,20 @@ class BaseSDK:
 
         hooks = self.sdk_configuration.__dict__["_hooks"]
 
+        replay_req: Optional[httpx.Request] = None
+        replay_ok = False
+        replay_rewind: Callable[[], None] = lambda: None
+
         def do():
+            nonlocal replay_req, replay_ok, replay_rewind
             http_res = None
             try:
                 req = hooks.before_request(BeforeRequestContext(hook_ctx), request)
+                if req is not replay_req:
+                    replay_ok, replay_rewind = prepare_request_replay(req)
+                    replay_req = req
+                else:
+                    replay_rewind()
                 if "timeout" in request.extensions and "timeout" not in req.extensions:
                     req.extensions["timeout"] = request.extensions["timeout"]
                 logger.debug(
@@ -314,7 +325,11 @@ class BaseSDK:
             return http_res
 
         if retry_config is not None:
-            http_res = utils.retry(do, utils.Retries(retry_config[0], retry_config[1]))
+            http_res = utils.retry(
+                do,
+                utils.Retries(retry_config[0], retry_config[1]),
+                should_retry=lambda: replay_ok,
+            )
         else:
             http_res = do()
 
@@ -348,12 +363,22 @@ class BaseSDK:
 
         hooks = self.sdk_configuration.__dict__["_hooks"]
 
+        replay_req: Optional[httpx.Request] = None
+        replay_ok = False
+        replay_rewind: Callable[[], None] = lambda: None
+
         async def do():
+            nonlocal replay_req, replay_ok, replay_rewind
             http_res = None
             try:
                 req = await run_sync_in_thread(
                     hooks.before_request, BeforeRequestContext(hook_ctx), request
                 )
+                if req is not replay_req:
+                    replay_ok, replay_rewind = prepare_request_replay(req)
+                    replay_req = req
+                else:
+                    replay_rewind()
 
                 if "timeout" in request.extensions and "timeout" not in req.extensions:
                     req.extensions["timeout"] = request.extensions["timeout"]
@@ -394,7 +419,9 @@ class BaseSDK:
 
         if retry_config is not None:
             http_res = await utils.retry_async(
-                do, utils.Retries(retry_config[0], retry_config[1])
+                do,
+                utils.Retries(retry_config[0], retry_config[1]),
+                should_retry=lambda: replay_ok,
             )
         else:
             http_res = await do()

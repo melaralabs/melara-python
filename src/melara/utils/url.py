@@ -1,4 +1,5 @@
 from decimal import Decimal
+import re
 from typing import (
     Any,
     Dict,
@@ -9,9 +10,11 @@ from typing import (
     get_args,
     get_origin,
 )
+from urllib.parse import quote, unquote
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
+from melara.locales import en as messages
 from .metadata import (
     PathParamMetadata,
     find_field_metadata,
@@ -22,6 +25,14 @@ from .values import (
     _populate_from_globals,
     _val_to_string,
 )
+
+_TEMPLATE_PARAM_RE = re.compile(r"\{([^{}]+)\}")
+
+
+def _encode_path_param(value: str) -> str:
+    if value in (".", ".."):
+        raise ValueError(messages.INVALID_PATH_PARAM)
+    return quote(value, safe="")
 
 
 def generate_url(
@@ -84,7 +95,7 @@ def _populate_path_params(
                 param_metadata, f_name, param, path_param_field_types[name]
             )
             for key, value in serialized_params.items():
-                path_param_values[key] = value
+                path_param_values[key] = _encode_path_param(value)
         else:
             pp_vals: List[str] = []
             if param_metadata.style == "simple":
@@ -92,16 +103,18 @@ def _populate_path_params(
                     for pp_val in param:
                         if not _is_set(pp_val):
                             continue
-                        pp_vals.append(_val_to_string(pp_val))
+                        pp_vals.append(_encode_path_param(_val_to_string(pp_val)))
                     path_param_values[f_name] = ",".join(pp_vals)
                 elif isinstance(param, Dict):
                     for pp_key in param:
                         if not _is_set(param[pp_key]):
                             continue
+                        encoded_key = _encode_path_param(str(pp_key))
+                        encoded_val = _encode_path_param(_val_to_string(param[pp_key]))
                         if param_metadata.explode:
-                            pp_vals.append(f"{pp_key}={_val_to_string(param[pp_key])}")
+                            pp_vals.append(f"{encoded_key}={encoded_val}")
                         else:
-                            pp_vals.append(f"{pp_key},{_val_to_string(param[pp_key])}")
+                            pp_vals.append(f"{encoded_key},{encoded_val}")
                     path_param_values[f_name] = ",".join(pp_vals)
                 elif not isinstance(param, (str, int, float, complex, bool, Decimal)):
                     param_fields: Dict[str, FieldInfo] = param.__class__.model_fields
@@ -121,17 +134,15 @@ def _populate_path_params(
                         param_field_val = getattr(param, name)
                         if not _is_set(param_field_val):
                             continue
+                        encoded_name = _encode_path_param(param_name)
+                        encoded_val = _encode_path_param(_val_to_string(param_field_val))
                         if param_metadata.explode:
-                            pp_vals.append(
-                                f"{param_name}={_val_to_string(param_field_val)}"
-                            )
+                            pp_vals.append(f"{encoded_name}={encoded_val}")
                         else:
-                            pp_vals.append(
-                                f"{param_name},{_val_to_string(param_field_val)}"
-                            )
+                            pp_vals.append(f"{encoded_name},{encoded_val}")
                     path_param_values[f_name] = ",".join(pp_vals)
                 elif _is_set(param):
-                    path_param_values[f_name] = _val_to_string(param)
+                    path_param_values[f_name] = _encode_path_param(_val_to_string(param))
 
     return globals_already_populated
 
@@ -140,11 +151,79 @@ def is_optional(field):
     return get_origin(field) is Union and type(None) in get_args(field)
 
 
-def template_url(url_with_params: str, params: Dict[str, str]) -> str:
-    for key, value in params.items():
-        url_with_params = url_with_params.replace("{" + key + "}", value)
+def _has_disallowed_control_or_space(value: str) -> bool:
+    return any(ch.isspace() or ord(ch) <= 0x20 or ord(ch) == 0x7F for ch in value)
 
-    return url_with_params
+
+def _has_dot_segment(value: str) -> bool:
+    candidate = value
+    for _ in range(3):
+        if any(seg in (".", "..") for seg in candidate.split("/")):
+            return True
+        decoded = unquote(candidate)
+        if decoded == candidate:
+            return False
+        candidate = decoded
+    return any(seg in (".", "..") for seg in candidate.split("/"))
+
+
+def template_url(url_with_params: str, params: Dict[str, str]) -> str:
+    if not params:
+        return url_with_params
+
+    scheme_sep = url_with_params.find("://")
+    if scheme_sep != -1:
+        after_scheme = scheme_sep + 3
+        path_candidates = [
+            pos for pos in (
+                url_with_params.find("/", after_scheme),
+                url_with_params.find("?", after_scheme),
+                url_with_params.find("#", after_scheme),
+            )
+            if pos != -1
+        ]
+        authority_end = min(path_candidates) if path_candidates else len(url_with_params)
+        qf_candidates = [
+            pos for pos in (
+                url_with_params.find("?", after_scheme),
+                url_with_params.find("#", after_scheme),
+            )
+            if pos != -1
+        ]
+        query_or_frag_start = min(qf_candidates) if qf_candidates else len(url_with_params)
+    else:
+        authority_end = -1
+        query_or_frag_start = -1
+
+    def _replace(match: re.Match[str]) -> str:
+        key = match.group(1)
+        if key not in params:
+            return match.group(0)
+        value = params[key]
+        if authority_end == -1:
+            if value in (".", "..") or _has_disallowed_control_or_space(value):
+                raise ValueError(messages.INVALID_URL_VARIABLE)
+            return value
+        if match.start() < authority_end:
+            if (
+                value in (".", "..")
+                or any(ch in value for ch in "/?#@\\%")
+                or _has_disallowed_control_or_space(value)
+            ):
+                raise ValueError(messages.INVALID_URL_VARIABLE)
+            return value
+        if match.start() >= query_or_frag_start:
+            return _encode_path_param(value)
+        if (
+            value in (".", "..")
+            or any(ch in value for ch in "?#\\")
+            or _has_disallowed_control_or_space(value)
+            or _has_dot_segment(value)
+        ):
+            raise ValueError(messages.INVALID_PATH_PARAM)
+        return value
+
+    return _TEMPLATE_PARAM_RE.sub(_replace, url_with_params)
 
 
 def remove_suffix(input_string, suffix):

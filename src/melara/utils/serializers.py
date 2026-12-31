@@ -1,4 +1,5 @@
 from melara.locales import en as messages
+from .serializer_cache import get_wrapper_model
 from decimal import Decimal
 import functools
 import json
@@ -118,10 +119,14 @@ def unmarshal_json(raw, typ: Any) -> Any:
 def unmarshal(val, typ: Any, coerce_iterables: bool = True) -> Any:
     if coerce_iterables:
         val = _coerce_iterables_for_type(val, typ)
-    unmarshaller = create_model(
+    unmarshaller = get_wrapper_model(
         "Unmarshaller",
-        body=(typ, ...),
-        __config__=ConfigDict(populate_by_name=True, arbitrary_types_allowed=True),
+        typ,
+        lambda: create_model(
+            "Unmarshaller",
+            body=(typ, ...),
+            __config__=ConfigDict(populate_by_name=True, arbitrary_types_allowed=True),
+        ),
     )
 
     m = unmarshaller(body=val)
@@ -134,10 +139,14 @@ def marshal_json(val, typ):
     if is_nullable(typ) and val is None:
         return "null"
 
-    marshaller = create_model(
+    marshaller = get_wrapper_model(
         "Marshaller",
-        body=(typ, ...),
-        __config__=ConfigDict(populate_by_name=True, arbitrary_types_allowed=True),
+        typ,
+        lambda: create_model(
+            "Marshaller",
+            body=(typ, ...),
+            __config__=ConfigDict(populate_by_name=True, arbitrary_types_allowed=True),
+        ),
     )
 
     m = marshaller(body=val)

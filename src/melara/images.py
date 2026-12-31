@@ -5,7 +5,7 @@ from melara._hooks import HookContext
 from melara.types import OptionalNullable, UNSET
 from melara.utils import eventstreaming, get_security_from_env
 from melara.utils.unmarshal_json_response import unmarshal_json_response
-from typing import Any, Iterable, List, Literal, Mapping, Optional, Union, overload
+from typing import Any, Dict, Iterable, List, Literal, Mapping, Optional, Union, overload
 
 
 class Images(BaseSDK):
@@ -921,6 +921,192 @@ class Images(BaseSDK):
             messages.UNEXPECTED_RESPONSE_RECEIVED, http_res, http_res_text
         )
 
+    def _prepare_edit(
+        self,
+        *,
+        model: str,
+        prompt: Optional[str],
+        image: Any,
+        mask: Any,
+        images: Any,
+        response_format: Optional[str],
+        stream: Optional[bool],
+        kwargs: Mapping[str, Any],
+    ):
+        import json as _json
+        from melara._rest import require_non_empty_str, split_options
 
+        fields, options = split_options(kwargs)
+        require_non_empty_str(model, "model")
+        has_image_array = "image[]" in fields
+        has_mask_array = "mask[]" in fields
+        if (image is not None and has_image_array) or (
+            (image is not None or has_image_array) and images is not None
+        ):
+            raise ValueError(messages.IMAGE_EDIT_INPUT_CONFLICT)
+        if (mask is not None and has_mask_array) or (
+            (mask is not None or has_mask_array) and images is not None
+        ):
+            raise ValueError(messages.IMAGE_EDIT_MASK_CONFLICT)
 
+        payload: Dict[str, Any] = {
+            k: v for k, v in fields.items() if k not in ("image[]", "mask[]") and v is not None
+        }
+        payload["model"] = model
+        if prompt is not None:
+            payload["prompt"] = prompt
+        if response_format is not None:
+            payload["response_format"] = response_format
+        if stream is not None:
+            payload["stream"] = stream
+        if payload.get("response_format") == "b64_json" and payload.get("stream"):
+            raise ValueError(messages.IMAGE_EDIT_STREAM_FORMAT_CONFLICT)
+
+        def _as_list(value: Any) -> List[Any]:
+            if isinstance(value, (list, tuple)) and not (
+                len(value) in (2, 3) and isinstance(value[0], str)
+            ):
+                return list(value)
+            return [value]
+
+        if images is not None:
+            if payload.get("stream"):
+                raise ValueError(messages.IMAGE_EDIT_INLINE_STREAM_CONFLICT)
+            if not isinstance(images, (list, tuple)) or not (1 <= len(images) <= 16):
+                raise ValueError(messages.IMAGE_EDIT_LIMIT)
+            payload["images"] = list(images)
+            return payload, None, options, False
+
+        raw_images = fields["image[]"] if has_image_array else image
+        image_items = _as_list(raw_images) if raw_images is not None else []
+        if not image_items or len(image_items) > 16:
+            raise ValueError(messages.IMAGE_EDIT_LIMIT)
+        field_name = "image[]" if has_image_array or len(image_items) > 1 else "image"
+        total_bytes = 0
+        files: List[Any] = []
+        for item in image_items:
+            raw = item[1] if isinstance(item, tuple) and len(item) >= 2 else item
+            if isinstance(raw, (bytes, bytearray)):
+                total_bytes += len(raw)
+            files.append((field_name, item))
+
+        raw_masks = fields["mask[]"] if has_mask_array else mask
+        if raw_masks is not None:
+            mask_items = _as_list(raw_masks)
+            mask_name = "mask[]" if has_mask_array or len(mask_items) > 1 else "mask"
+            for item in mask_items:
+                raw = item[1] if isinstance(item, tuple) and len(item) >= 2 else item
+                if isinstance(raw, (bytes, bytearray)):
+                    total_bytes += len(raw)
+                files.append((mask_name, item))
+        if total_bytes > 32 * 1024 * 1024:
+            raise ValueError(messages.IMAGE_EDIT_LIMIT)
+
+        data = {
+            k: (v if isinstance(v, str) else _json.dumps(v, allow_nan=False))
+            for k, v in payload.items()
+        }
+        return None, (data, files), options, bool(payload.get("stream"))
+
+    def edit(
+        self,
+        *,
+        model: str,
+        prompt: Optional[str] = None,
+        image: Any = None,
+        mask: Any = None,
+        images: Any = None,
+        response_format: Optional[str] = None,
+        stream: Optional[bool] = None,
+        **kwargs: Any,
+    ) -> Any:
+        from melara._rest import send_json, send_sse
+
+        json_body, multipart, options, is_stream = self._prepare_edit(
+            model=model,
+            prompt=prompt,
+            image=image,
+            mask=mask,
+            images=images,
+            response_format=response_format,
+            stream=stream,
+            kwargs=kwargs,
+        )
+        sender = send_sse if is_stream else send_json
+        return sender(
+            self,
+            method="POST",
+            path="/images/edits",
+            operation_id="editImages",
+            tag="Images",
+            json_body=json_body,
+            multipart=multipart,
+            options=options,
+        )
+
+    async def edit_async(
+        self,
+        *,
+        model: str,
+        prompt: Optional[str] = None,
+        image: Any = None,
+        mask: Any = None,
+        images: Any = None,
+        response_format: Optional[str] = None,
+        stream: Optional[bool] = None,
+        **kwargs: Any,
+    ) -> Any:
+        from melara._rest import send_json_async, send_sse_async
+
+        json_body, multipart, options, is_stream = self._prepare_edit(
+            model=model,
+            prompt=prompt,
+            image=image,
+            mask=mask,
+            images=images,
+            response_format=response_format,
+            stream=stream,
+            kwargs=kwargs,
+        )
+        sender = send_sse_async if is_stream else send_json_async
+        return await sender(
+            self,
+            method="POST",
+            path="/images/edits",
+            operation_id="editImages",
+            tag="Images",
+            json_body=json_body,
+            multipart=multipart,
+            options=options,
+        )
+
+    def list_models(self, **kwargs: Any) -> Any:
+        from melara._rest import send_json, split_options
+
+        extra, options = split_options(kwargs)
+        if extra:
+            raise ValueError(messages.MODEL_LIST_NO_QUERY)
+        return send_json(
+            self,
+            method="GET",
+            path="/images/models",
+            operation_id="listImageModels",
+            tag="Images",
+            options=options,
+        )
+
+    async def list_models_async(self, **kwargs: Any) -> Any:
+        from melara._rest import send_json_async, split_options
+
+        extra, options = split_options(kwargs)
+        if extra:
+            raise ValueError(messages.MODEL_LIST_NO_QUERY)
+        return await send_json_async(
+            self,
+            method="GET",
+            path="/images/models",
+            operation_id="listImageModels",
+            tag="Images",
+            options=options,
+        )
 

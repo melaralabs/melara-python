@@ -238,9 +238,13 @@ OpenResponsesResultToolUnion = Annotated[
 ]
 
 
+from .chatusage import CacheWriteTokensDetails, CacheWriteTokensDetailsTypedDict
+
+
 class InputTokensDetailsTypedDict(TypedDict):
     cached_tokens: NotRequired[int]
     cache_write_tokens: NotRequired[Nullable[int]]
+    cache_write_tokens_details: NotRequired[Nullable[CacheWriteTokensDetailsTypedDict]]
 
 
 class InputTokensDetails(BaseModel):
@@ -248,10 +252,12 @@ class InputTokensDetails(BaseModel):
 
     cache_write_tokens: OptionalNullable[int] = UNSET
 
+    cache_write_tokens_details: OptionalNullable[CacheWriteTokensDetails] = UNSET
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["cache_write_tokens"])
-        nullable_fields = set(["cache_write_tokens"])
+        optional_fields = set(["cache_write_tokens", "cache_write_tokens_details"])
+        nullable_fields = set(["cache_write_tokens", "cache_write_tokens_details"])
         serialized = handler(self)
         m = {}
 

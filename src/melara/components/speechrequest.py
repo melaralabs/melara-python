@@ -12,6 +12,15 @@ from typing import List, Literal, Optional, Union
 from typing_extensions import NotRequired, TypedDict
 
 
+SpeechRequestOutputDelivery = Union[
+    Literal[
+        "stream",
+        "url",
+    ],
+    UnrecognizedStr,
+]
+
+
 SpeechRequestResponseFormat = Union[
     Literal[
         "mp3",
@@ -33,6 +42,7 @@ class SpeechRequestTypedDict(TypedDict):
     r"""Reference content for stateless voice cloning or voice design. Audio mode: one to three `input_audio` parts, each optionally paired with a `text` part carrying its transcript (a single clip accepts its transcript before or after it; with multiple clips each transcript immediately follows its clip); only routed to endpoints that support voice cloning (and multiple references when more than one part is sent). Image mode: exactly one `image_url` part; only routed to endpoints that support image references. The two modes cannot be mixed. An empty array is treated as no reference."""
     instructions: NotRequired[str]
     r"""Delivery instructions for the whole request, such as tone, pacing, or emotion. Supported by OpenAI gpt-4o-mini-tts, Gemini TTS, and Fish Audio models. Ignored by other providers."""
+    output_delivery: NotRequired[SpeechRequestOutputDelivery]
     response_format: NotRequired[SpeechRequestResponseFormat]
     r"""Audio output format"""
     session_id: NotRequired[str]
@@ -63,6 +73,7 @@ class SpeechRequest(BaseModel):
     instructions: Optional[str] = None
     r"""Delivery instructions for the whole request, such as tone, pacing, or emotion. Supported by OpenAI gpt-4o-mini-tts, Gemini TTS, and Fish Audio models. Ignored by other providers."""
 
+    output_delivery: Optional[SpeechRequestOutputDelivery] = None
 
     response_format: Optional[SpeechRequestResponseFormat] = "pcm"
     r"""Audio output format"""
@@ -89,6 +100,7 @@ class SpeechRequest(BaseModel):
             [
                 "input_references",
                 "instructions",
+                "output_delivery",
                 "provider",
                 "response_format",
                 "session_id",
