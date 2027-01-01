@@ -10,6 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from melara import Melara, components, errors
+from melara.types import UNSET
 
 
 def _make_server():
@@ -394,9 +395,93 @@ def test_wave2_validation_and_models():
 
     prefs = components.ProviderPreferences(zdr=True)
     assert prefs.model_dump() == {"zdr": True}
-    assert "verified_zdr" not in components.ProviderPreferences.model_fields
+    prefs_false = components.ProviderPreferences(zdr=False, verified_zdr=False)
+    assert prefs_false.model_dump() == {"zdr": False, "verified_zdr": False}
+    prefs_verified = components.ProviderPreferences(zdr="verified", verified_zdr=True)
+    assert prefs_verified.model_dump() == {"zdr": "verified", "verified_zdr": True}
+    assert components.ProviderPreferences(zdr=None, verified_zdr=None).model_dump() == {}
+    assert components.ProviderPreferences(zdr=UNSET, verified_zdr=UNSET).model_dump() == {}
+    assert components.ProviderPreferences().zdr == UNSET
+    assert components.ProviderPreferences().verified_zdr == UNSET
+    assert components.ProviderPreferences.model_validate({"verifiedZdr": True}).model_dump() == {"verified_zdr": True}
     with pytest.raises(ValidationError):
-        components.ProviderPreferences(zdr="verified")
+        components.ProviderPreferences.model_validate({"verifiedZdr": True, "verified_zdr": False})
+    with pytest.raises(ValidationError):
+        components.ProviderPreferences.model_validate({"verifiedZdr": 1, "verified_zdr": True})
+    with pytest.raises(ValidationError):
+        components.ProviderPreferences.model_validate({"verifiedZdr": "true"})
+    for bad_zdr in ("true", "invalid", 1, 0):
+        with pytest.raises(ValidationError):
+            components.ProviderPreferences(zdr=bad_zdr)
+    for bad_verified in ("true", "verified", 1, 0):
+        with pytest.raises(ValidationError):
+            components.ProviderPreferences(verified_zdr=bad_verified)
+
+    class _SubStr(str):
+        pass
+
+    class _EqualVerified:
+        def __eq__(self, other):
+            return other == "verified"
+
+    for bad_provider in (
+        "yes",
+        {"verified_zdr": "true"},
+        {"verified_zdr": 1},
+        {"zdr": "true"},
+        {"zdr": "other"},
+        {"zdr": 1},
+        {"zdr": _SubStr("verified")},
+        {"zdr": _EqualVerified()},
+    ):
+        with pytest.raises(ValueError):
+            client.extractions.create(model="e1", fields={"a": {}}, state="x", provider=bad_provider)
+
+    srv, base, recorded = _make_server()
+    try:
+        with Melara(api_key="k", server_url=base) as ec:
+            res = ec.extractions.create(
+                model="e1",
+                fields={"a": {}},
+                state="x",
+                provider={"zdr": "verified", "verified_zdr": True},
+            )
+            assert res["id"] == "ext-1"
+            res_model = ec.extractions.create(
+                model="e1",
+                fields={"a": {}},
+                state="x",
+                provider=components.ProviderPreferences(zdr="verified", verified_zdr=True),
+            )
+            assert res_model["id"] == "ext-1"
+            res_norm = ec.extractions.create(
+                model="e1",
+                fields={"a": {}},
+                state="x",
+                provider={"verifiedZdr": True, "zdr": None},
+            )
+            assert res_norm["id"] == "ext-1"
+            res_msg = ec.messages.create(
+                model="m1",
+                messages=[{"role": "user", "content": "hi"}],
+                max_tokens=8,
+                provider={"verifiedZdr": True, "zdr": None},
+            )
+            assert res_msg["usage"]["output_tokens"] == 2
+            with pytest.raises(ValueError):
+                ec.extractions.create(
+                    model="e1",
+                    fields={"a": {}},
+                    state="x",
+                    provider={"verifiedZdr": True, "verified_zdr": False},
+                )
+        assert json.loads(recorded[0]["body"])["provider"] == {"zdr": "verified", "verified_zdr": True}
+        assert json.loads(recorded[1]["body"])["provider"] == {"zdr": "verified", "verified_zdr": True}
+        assert json.loads(recorded[2]["body"])["provider"] == {"verified_zdr": True}
+        assert json.loads(recorded[3]["body"])["provider"] == {"verified_zdr": True}
+    finally:
+        srv.shutdown()
+        srv.server_close()
     usage = components.ChatUsage(
         prompt_tokens=1,
         completion_tokens=1,

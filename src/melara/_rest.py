@@ -6,12 +6,14 @@ import posixpath
 from urllib.parse import urlencode, urljoin, urlparse
 
 import httpx
+from pydantic import BaseModel
 
 from melara import components, errors, utils
 from melara._hooks import HookContext
 from melara.basesdk import BaseSDK
 from melara.locales import en as messages
 from melara.types import UNSET
+from melara.types.basemodel import Unset
 from melara.utils import eventstreaming, get_security_from_env
 from melara.utils.error_mapping import build_http_status_error, build_inline_stream_error, unwrap_error_holder
 from melara.utils.url import _encode_path_param
@@ -56,6 +58,44 @@ def is_iso_date(value: Any) -> bool:
         return False
 
 
+def normalize_provider_in_body(body: Mapping[str, Any]) -> Dict[str, Any]:
+    if "provider" not in body:
+        return dict(body)
+    raw_provider = body["provider"]
+    if isinstance(raw_provider, Unset):
+        return {k: v for k, v in body.items() if k != "provider"}
+    if raw_provider is None:
+        return dict(body)
+    if isinstance(raw_provider, BaseModel):
+        cleaned: Dict[str, Any] = raw_provider.model_dump()
+    elif isinstance(raw_provider, Mapping):
+        cleaned = dict(raw_provider)
+    else:
+        raise ValueError(messages.INVALID_VALUE.format(name="provider"))
+    if "verifiedZdr" in cleaned:
+        camel = cleaned.pop("verifiedZdr")
+        if not isinstance(camel, Unset):
+            if "verified_zdr" in cleaned and not isinstance(cleaned["verified_zdr"], Unset):
+                snake = cleaned["verified_zdr"]
+                if type(camel) is not type(snake) or camel != snake:
+                    raise ValueError(messages.INVALID_VALUE.format(name="provider.verified_zdr"))
+            else:
+                cleaned["verified_zdr"] = camel
+    if "verified_zdr" in cleaned:
+        vz = cleaned["verified_zdr"]
+        if vz is None or isinstance(vz, Unset):
+            cleaned.pop("verified_zdr")
+        elif type(vz) is not bool:
+            raise ValueError(messages.INVALID_VALUE.format(name="provider.verified_zdr"))
+    if "zdr" in cleaned:
+        zv = cleaned["zdr"]
+        if zv is None or isinstance(zv, Unset):
+            cleaned.pop("zdr")
+        elif type(zv) is not bool and (type(zv) is not str or zv != "verified"):
+            raise ValueError(messages.INVALID_VALUE.format(name="provider.zdr"))
+    return {**body, "provider": cleaned}
+
+
 def _attribution_headers(sdk: BaseSDK, caller_headers: Optional[Mapping[str, str]]) -> Optional[Dict[str, str]]:
     merged: Dict[str, str] = {}
     headers = caller_headers or {}
@@ -91,12 +131,29 @@ def _prepare(
     serialized = None
     if multipart is not None:
         data, files = multipart
+        if data and "provider" in data and data["provider"] is not None:
+            raw_mp_provider = data["provider"]
+            if isinstance(raw_mp_provider, str) and raw_mp_provider.strip():
+                try:
+                    parsed_mp = json.loads(raw_mp_provider)
+                except ValueError as exc:
+                    raise ValueError(messages.INVALID_VALUE.format(name="provider")) from exc
+                normalized_mp = normalize_provider_in_body({"provider": parsed_mp})["provider"]
+                data = {**data, "provider": json.dumps(normalized_mp, allow_nan=False)}
+            elif not isinstance(raw_mp_provider, str):
+                normalized_mp = normalize_provider_in_body({"provider": raw_mp_provider})["provider"]
+                data = {**data, "provider": json.dumps(normalized_mp, allow_nan=False)}
         serialized = utils.SerializedRequestBody(
             "multipart/form-data", data=data or None, files=files or None
         )
     elif json_body is not None:
+        payload_body = (
+            normalize_provider_in_body(json_body)
+            if isinstance(json_body, Mapping) and "provider" in json_body
+            else json_body
+        )
         serialized = utils.SerializedRequestBody(
-            "application/json", content=json.dumps(json_body, allow_nan=False)
+            "application/json", content=json.dumps(payload_body, allow_nan=False)
         )
 
     url_override = None

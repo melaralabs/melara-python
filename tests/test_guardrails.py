@@ -15,6 +15,8 @@ MANAGEMENT = [
     ("list", {"workspace_id": "w1"}, "GET", BASE, None),
     ("create", {"workspace_id": "w1", "name": "strict-pii", "require_zdr": True},
      "POST", BASE, {"name": "strict-pii", "require_zdr": True}),
+    ("create", {"workspace_id": "w1", "name": "verified-zdr", "require_verified_zdr": True, "allow_safety_retention": False},
+     "POST", BASE, {"name": "verified-zdr", "require_verified_zdr": True, "allow_safety_retention": False}),
     ("catalog", {"workspace_id": "w1"}, "GET", f"{BASE}/catalog", None),
     ("get", NAMED, "GET", f"{BASE}/g1", None),
     ("update", {**NAMED, "allowed_models": None, "expected_revision": 3},

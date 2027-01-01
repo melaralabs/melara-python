@@ -14,8 +14,10 @@ from melara.types import (
     UNSET_SENTINEL,
     UnrecognizedStr,
 )
-from pydantic import model_serializer
-from typing import List, Literal, Optional, Union
+from melara.types.basemodel import Unset
+from melara.locales import en as messages
+from pydantic import StrictBool, model_serializer, model_validator
+from typing import Any, List, Literal, Mapping, Optional, Union
 from typing_extensions import NotRequired, TypedDict
 
 
@@ -106,8 +108,10 @@ class ProviderPreferencesTypedDict(TypedDict):
     r"""A list of quantization levels to filter the provider by."""
     require_parameters: NotRequired[Nullable[bool]]
     r"""Whether to filter providers to only those that support the parameters you've provided. If this setting is omitted or set to false, then providers will receive only the parameters they support, and ignore the rest."""
-    zdr: NotRequired[Nullable[bool]]
-    r"""Whether to restrict routing to only ZDR (Zero Data Retention) endpoints. When true, only endpoints that do not retain prompts will be used."""
+    zdr: NotRequired[Nullable[Union[StrictBool, Literal["verified"]]]]
+    r"""Whether to restrict routing to ZDR (Zero Data Retention) endpoints. Use true for ZDR endpoints, or "verified" to require Verified ZDR endpoints."""
+    verified_zdr: NotRequired[Nullable[StrictBool]]
+    r"""Whether to restrict routing to Verified ZDR endpoints only."""
 
 
 class ProviderPreferences(BaseModel):
@@ -141,8 +145,28 @@ class ProviderPreferences(BaseModel):
     require_parameters: OptionalNullable[bool] = UNSET
     r"""Whether to filter providers to only those that support the parameters you've provided. If this setting is omitted or set to false, then providers will receive only the parameters they support, and ignore the rest."""
 
-    zdr: OptionalNullable[bool] = UNSET
-    r"""Whether to restrict routing to only ZDR (Zero Data Retention) endpoints. When true, only endpoints that do not retain prompts will be used."""
+    zdr: OptionalNullable[Union[StrictBool, Literal["verified"]]] = UNSET
+    r"""Whether to restrict routing to ZDR (Zero Data Retention) endpoints. Use true for ZDR endpoints, or "verified" to require Verified ZDR endpoints."""
+
+    verified_zdr: OptionalNullable[StrictBool] = UNSET
+    r"""Whether to restrict routing to Verified ZDR endpoints only."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_verified_zdr_alias(cls, data: Any) -> Any:
+        if not isinstance(data, Mapping) or "verifiedZdr" not in data:
+            return data
+        copied = dict(data)
+        camel = copied.pop("verifiedZdr")
+        if isinstance(camel, Unset):
+            return copied
+        if "verified_zdr" in copied and not isinstance(copied["verified_zdr"], Unset):
+            snake = copied["verified_zdr"]
+            if type(camel) is not type(snake) or camel != snake:
+                raise ValueError(messages.INVALID_VALUE.format(name="verified_zdr"))
+        else:
+            copied["verified_zdr"] = camel
+        return copied
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -157,6 +181,7 @@ class ProviderPreferences(BaseModel):
                 "quantizations",
                 "require_parameters",
                 "zdr",
+                "verified_zdr",
             ]
         )
         nullable_fields = set(
@@ -167,7 +192,6 @@ class ProviderPreferences(BaseModel):
                 "preferred_min_throughput",
                 "quantizations",
                 "require_parameters",
-                "zdr",
             ]
         )
         serialized = handler(self)
