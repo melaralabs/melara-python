@@ -44,6 +44,8 @@ class GuardrailFields(TypedDict, total=False):
     allowed_models: Optional[List[str]]
     blocked_models: Optional[List[str]]
     require_zdr: bool
+    require_verified_zdr: bool
+    allow_safety_retention: bool
     allow_training: bool
     apply_to_all: bool
     content_filter_builtins: Optional[List[Dict[str, str]]]

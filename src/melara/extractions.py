@@ -2,9 +2,17 @@ import base64
 import binascii
 from typing import Any, Dict, Mapping, Optional, Tuple
 
-from melara._rest import is_iso_date, require_non_empty_str, send_json, send_json_async, split_options
+from melara._rest import (
+    is_iso_date,
+    normalize_provider_in_body,
+    require_non_empty_str,
+    send_json,
+    send_json_async,
+    split_options,
+)
 from melara.basesdk import BaseSDK
 from melara.locales import en as messages
+from melara.types import BaseModel
 
 _ALLOWED_FORMATS = frozenset({"png", "jpg", "jpeg", "webp", "pdf"})
 _ALLOWED_ASSET_KEYS = frozenset({"format", "data_base64", "type"})
@@ -76,6 +84,8 @@ def _prepare(
         raise ValueError(messages.EXTRACTIONS_REFERENCE_DATE_INVALID)
 
     body: Dict[str, Any] = {**extra, "model": model, "fields": dict(fields)}
+    if "provider" in body:
+        body = normalize_provider_in_body(body)
     if state is not None:
         body["state"] = state
     if assets is not None:
